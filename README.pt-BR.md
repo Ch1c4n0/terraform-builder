@@ -129,6 +129,37 @@ claude mcp add terraform https://mcp.terraform.io/mcp -s user -t http \
   --header "Authorization: Bearer $TFE_TOKEN"
 ```
 
+#### Criar a imagem Docker do MCP você mesmo (opcional)
+
+Os comandos acima baixam a imagem pronta da HashiCorp, `hashicorp/terraform-mcp-server`, do Docker Hub. Crie a imagem a partir do código-fonte quando quiser ler o código antes de rodar, fixar uma versão exata ou quando a sua empresa bloqueia o Docker Hub. Só precisa de Git e Docker: o compilador Go roda dentro do próprio build.
+
+```bash
+git clone https://github.com/hashicorp/terraform-mcp-server.git
+cd terraform-mcp-server
+git checkout v1.4.1        # uma versão publicada; veja a mais nova em Releases no repositório
+docker build --build-arg VERSION=dev -t terraform-mcp-server:dev .
+```
+
+Se você tem `make` (macOS, Linux), `make docker-build` faz o mesmo build.
+
+Teste (no modo stdio ele fica esperando entrada; aperte Ctrl+C para sair):
+
+```bash
+docker run -i --rm terraform-mcp-server:dev
+```
+
+Depois use **`terraform-mcp-server:dev`** no lugar de `hashicorp/terraform-mcp-server` em qualquer comando deste README:
+
+```bash
+# Claude Code
+claude mcp add terraform -s user -t stdio -- docker run -i --rm terraform-mcp-server:dev
+
+# GitHub Copilot CLI
+copilot mcp add terraform -- docker run -i --rm terraform-mcp-server:dev
+```
+
+No `mcp.json` do VS Code, troque o último item de `args` por `"terraform-mcp-server:dev"`. Para atualizar, rode `git pull` (ou mude para uma versão mais nova) e faça o build de novo.
+
 **Conferir se funcionou**
 
 ```bash
