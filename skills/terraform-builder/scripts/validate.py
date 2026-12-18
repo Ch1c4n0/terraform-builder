@@ -37,6 +37,7 @@ CACHE = Path.home() / ".cache" / "terraform-builder"
 # um provider grande (como o azurerm) nelas pode levar muitos minutos. Um volume do Docker e rapido.
 DOCKER_VOLUME = os.getenv("TF_BUILDER_VOLUME", "terraform-builder-cache")
 USE_VOLUME = sys.platform != "linux"
+STEPS = ("terraform", "tflint", "trivy")  # terraform = formatacao, init, validate e testes
 TIMEOUTS = {"init": 1800}  # o init baixa providers; o resto deve ser rapido
 
 
@@ -162,6 +163,18 @@ def borrow_lock(folder, donors):
     return False
 
 
+def silenced_alerts(project):
+    """Linhas com trivy:ignore ou tflint-ignore: alertas que alguem decidiu calar."""
+    found = []
+    for path in sorted(project.rglob("*.tf")):
+        if ".terraform" in path.parts:
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if "trivy:ignore" in line or "tflint-ignore" in line:
+                found.append(f"{path.relative_to(project).as_posix()}:{number}: {line.strip()}")
+    return found
+
+
 def find_root(project):
     """Pasta que contem tambem os modulos locais (../../modules)."""
     for folder in (project, *project.parents):
@@ -203,7 +216,7 @@ class Report:
         self.record(name, "PASSOU" if code == 0 else "FALHOU", "" if code == 0 else output, show=True)
         return code == 0
 
-    def finish(self):
+    def finish(self, partial=False):
         failed = [n for n, s in self.results if s == "FALHOU"]
         skipped = [n for n, s in self.results if s == "NAO RODOU"]
         print()
@@ -211,19 +224,21 @@ class Report:
             print("RESULTADO: FALHOU em " + ", ".join(failed))
         elif skipped:
             print("RESULTADO: INCOMPLETO, sem falhas, mas nao rodou: " + ", ".join(skipped))
+        elif partial:
+            print("RESULTADO: PARCIAL, passou no que rodou")
         else:
             print("RESULTADO: PASSOU em todas as etapas")
         return 1 if failed else 2 if skipped else 0
 
 
-def validate_folder(report, runner, prefix, keep_lock, donors=(), restore=None):
+def validate_folder(report, runner, prefix, keep_lock, donors=(), restore=None, only=STEPS):
     """init, validate, testes e tflint de uma pasta."""
     folder = runner.project
     tests = [path for pattern in ("*.tftest.hcl", "*.tftest.json") for place in ("", "tests/")
              for path in folder.glob(place + pattern)]
     is_module = folder.parent.name == "modules"
     # Modulo sem teste ja e validado por meio do ambiente que o chama.
-    if not is_module or tests:
+    if "terraform" in only and (not is_module or tests):
         lock = folder / ".terraform.lock.hcl"
         before = lock.read_bytes() if lock.exists() else None
         init = ["init", "-backend=false", "-input=false", "-no-color"]
@@ -253,6 +268,8 @@ def validate_folder(report, runner, prefix, keep_lock, donors=(), restore=None):
         if not keep_lock or is_module:  # desfaz depois, ao final: outras pastas ainda usam este lock
             restore.append((lock, before))
 
+    if "tflint" not in only:
+        return
     config = folder / ".tflint.hcl"
     if config.exists() and 'plugin "' in config.read_text(encoding="utf-8") and runner.source("tflint"):
         report.step(runner, prefix + "tflint (plugins)", "tflint", ["--init"])
@@ -267,7 +284,12 @@ def main():
     parser.add_argument("--check", action="store_true",
                         help="nao altera arquivos: so confere a formatacao e nao toca no lock file")
     parser.add_argument("--root", help="pasta que contem os modulos locais (padrao: raiz do Git)")
+    parser.add_argument("--only", type=lambda v: set(v.split(",")), default=set(STEPS),
+                        help="roda so estas etapas, para conferir uma correcao: " + ",".join(STEPS)
+                        + ". Antes de entregar, rode sem --only.")
     opts = parser.parse_args()
+    if opts.only - set(STEPS):
+        parser.error("--only aceita: " + ",".join(STEPS))
 
     project = Path(opts.project).resolve()
     root = Path(opts.root).resolve() if opts.root else find_root(project)
@@ -286,14 +308,19 @@ def main():
     structure = check(project)
     report.record("estrutura", "FALHOU" if any(level == "ERRO" for level, _ in structure) else "PASSOU",
                   "\n".join(f"{level}: {message}" for level, message in structure), show=True)
-    report.step(whole, "formatacao", "terraform",
-                ["fmt", "-recursive"] + (["-check", "-diff"] if opts.check else []))
+    silenced = silenced_alerts(project)
+    if silenced:
+        print("ALERTAS SILENCIADOS (informe na entrega e confirme com a pessoa):")
+        print("\n".join("    " + line for line in silenced))
+    if "terraform" in opts.only:
+        report.step(whole, "formatacao", "terraform",
+                    ["fmt", "-recursive"] + (["-check", "-diff"] if opts.check else []))
     done, restore = [], []
     try:
         for folder in folders:
             prefix = "" if folder == project else folder.relative_to(project).as_posix() + ": "
             validate_folder(report, Runner(folder, root), prefix, keep_lock=not opts.check,
-                            donors=done, restore=restore)
+                            donors=done, restore=restore, only=opts.only)
             done.append(folder)
     finally:
         for lock, before in restore:  # o lock file volta a ser o que era
@@ -301,10 +328,16 @@ def main():
                 lock.unlink(missing_ok=True)
             elif not lock.exists() or lock.read_bytes() != before:
                 lock.write_bytes(before)
-    report.step(whole, "trivy (seguranca)", "trivy",
-                ["fs", "--quiet", "--scanners", "misconfig,secret", "--severity", "HIGH,CRITICAL",
-                 "--exit-code", "1", "--skip-dirs", "**/.terraform", "."])
-    return report.finish()
+    if "trivy" in opts.only:
+        report.step(whole, "trivy (seguranca)", "trivy",
+                    ["fs", "--quiet", "--scanners", "misconfig,secret", "--severity", "HIGH,CRITICAL",
+                     "--exit-code", "1", "--skip-dirs", "**/.terraform", "."])
+    partial = opts.only != set(STEPS)
+    code = report.finish(partial)
+    if partial:
+        print("So rodou: " + ",".join(sorted(opts.only)) + ". Rode sem --only antes de entregar.")
+        return code or 2
+    return code
 
 
 if __name__ == "__main__":

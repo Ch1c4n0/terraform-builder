@@ -58,7 +58,9 @@ O script usa as ferramentas instaladas ou, na falta delas, o Docker. Confere a e
 
 A primeira validação de um provider grande (Azure, AWS, Google) pode levar alguns minutos: o `init` baixa o provider. Ele fica num cache compartilhado, então as rodadas seguintes, os outros ambientes e os outros projetos não baixam de novo. O script mostra cada etapa ao começar (`...`) e o tempo das demoradas. Ao esperar, leia essa saída e diga à pessoa em qual etapa está; se uma etapa passar de 15 minutos, interrompa e mostre a saída em vez de continuar esperando. Se o script usar o Docker para o Terraform, sugira instalar o Terraform na máquina: é mais rápido.
 
-Corrija a causa e rode de novo, até 3 rodadas. Se ainda falhar, pare e mostre o erro: repetir às cegas costuma gerar gambiarra. Não silencie alerta (`tflint-ignore`, `trivy:ignore`) sem um comentário com o motivo.
+Corrija a causa e rode de novo, até 3 rodadas. Para conferir só a etapa corrigida, use `--only` (`terraform`, `tflint` ou `trivy`, separados por vírgula): poupa minutos por rodada. Antes de entregar, rode uma vez completo, sem `--only`; uma rodada parcial não vale como "passou". Se ainda falhar, pare e mostre o erro: repetir às cegas costuma gerar gambiarra.
+
+Nunca silencie um alerta (`trivy:ignore`, `tflint-ignore`) para a validação passar: isso esconde o problema justamente de quem vai confiar no resultado. Se o alerta aponta algo que a pessoa pediu de propósito (uma porta aberta, por exemplo), pare e pergunte, explicando o risco e a alternativa mais segura. Só silencie com a concordância dela e um comentário com o motivo. O script lista todos os alertas silenciados; repita essa lista na entrega, em **Validação**.
 
 `validate` confere a sintaxe e o schema, mas não garante que o `apply` funcione (cotas, permissões e nomes já em uso só aparecem depois). Não prometa além disso.
 

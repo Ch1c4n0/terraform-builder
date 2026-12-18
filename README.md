@@ -357,7 +357,7 @@ Plain Python, no external libraries.
 
 | Script | What it does | Example |
 |---|---|---|
-| `validate.py` | Validates without creating resources or using cloud credentials | `python3 scripts/validate.py my-project` |
+| `validate.py` | Validates without creating resources or using cloud credentials; `--only trivy` rechecks a single step; lists any silenced alerts | `python3 scripts/validate.py my-project` |
 | `scaffold.py` | Creates the module and environment folders; never overwrites | `python3 scripts/scaffold.py shop --provider aws --region sa-east-1 --envs dev,prd --files vpc,rds` |
 | `organize.py` | Splits a large `main.tf` into one file per resource; previews first and keeps a backup | `python3 scripts/organize.py my-project --write` |
 | `check_structure.py` | Finds environments sharing the same state, version differences, providers inside modules | `python3 scripts/check_structure.py my-project` |
