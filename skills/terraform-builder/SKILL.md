@@ -127,7 +127,10 @@ Entregue os arquivos e uma mensagem curta, na língua da pessoa e sem jargão se
 **Validação**: cada etapa com passou / falhou / não rodou (e por quê).
 **Assumi que**: escolhas que a pessoa pode querer mudar, com as que geram custo.
 **Well-Architected** (só em produção): uma linha por pilar em que houve decisão ou troca.
+**Agentes**: quem foi chamado e quantos achados dos revisores foram aplicados ou descartados, com o motivo de cada descarte. Ou "nenhum (pedido pequeno)", ou "papéis feitos em sequência, sem revisão independente".
 **Para usar**: comandos (init, plan, apply) e em qual pasta rodar, começando por dev, com aviso de que o apply cria recursos reais.
 ```
+
+A linha **Agentes** existe porque a pessoa nem sempre acompanha a execução: sem ela, não dá para saber depois quem opinou nem o que a revisão mudou.
 
 Só escreva "passou" para o que o script mostrou como `PASSOU` nesta versão dos arquivos. Uma etapa `NAO RODOU` não é aprovação: a pessoa vai confiar nessa linha para mexer em infraestrutura real.

@@ -284,6 +284,7 @@ O que foi criado:  resumo curto e árvore de pastas
 Validação:         cada etapa como passou / falhou / não rodou
 Assumi que:        escolhas que você pode querer mudar, incluindo as que custam dinheiro
 Well-Architected:  decisões e trocas por pilar (só em produção)
+Agentes:           quem foi chamado e quais achados da revisão foram aplicados ou descartados
 Para usar:         comandos init, plan e apply, começando por dev
 ```
 

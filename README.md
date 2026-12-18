@@ -284,6 +284,7 @@ What was created:  short summary and folder tree
 Validation:        each step as passed / failed / did not run
 Assumptions:       choices you may want to change, including those that cost money
 Well-Architected:  pillar decisions and trade-offs (production only)
+Agents:            who was called, and which review findings were applied or discarded
 How to use:        init, plan and apply commands, starting with dev
 ```
 
