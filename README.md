@@ -5,7 +5,7 @@
 
 # terraform-builder
 
-**A Claude skill that writes lean, secure and validated Terraform, with a team of specialist agents.**
+**An agent skill for Claude and GitHub Copilot that writes lean, secure and validated Terraform, with a team of specialist agents.**
 
 </div>
 
@@ -13,7 +13,7 @@
 
 ## What it does
 
-`terraform-builder` teaches Claude (Claude Code or the Claude app) to create, review, fix and refactor Terraform/OpenTofu code. It aims for **the smallest code that solves your request**, correct for the current provider version and checked by real tools before it reaches you.
+`terraform-builder` teaches your AI assistant to create, review, fix and refactor Terraform/OpenTofu code. It works in both **Claude** (Claude Code and the Claude app) and **GitHub Copilot** (agent mode in VS Code, Visual Studio and JetBrains, the Copilot CLI and the Copilot cloud agent), because it follows the open [Agent Skills](https://agentskills.io) standard. It aims for **the smallest code that solves your request**, correct for the current provider version and checked by real tools before it reaches you.
 
 It fixes the two most common problems with AI-generated Terraform:
 
