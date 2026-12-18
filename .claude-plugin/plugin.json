@@ -1,0 +1,22 @@
+{
+  "name": "terraform-builder",
+  "displayName": "Terraform Builder",
+  "description": "Lean, secure and validated Terraform with specialist agents (AWS, Azure, GCP, OCI, Docker) and Well-Architected guidance",
+  "author": {
+    "name": "Ch1c4n0",
+    "url": "https://github.com/Ch1c4n0"
+  },
+  "homepage": "https://github.com/Ch1c4n0/terraform-skill",
+  "repository": "https://github.com/Ch1c4n0/terraform-skill",
+  "keywords": [
+    "terraform",
+    "opentofu",
+    "iac",
+    "aws",
+    "azure",
+    "gcp",
+    "oci",
+    "docker",
+    "well-architected"
+  ]
+}

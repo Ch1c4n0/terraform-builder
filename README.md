@@ -32,17 +32,65 @@ What you get:
 
 ## Installation
 
-**Claude Code (CLI):**
+There are two ways to install it. Pick **one**: if you install both, Claude sees the skill twice.
 
-```bash
-git clone https://github.com/Ch1c4n0/terraform-skill.git ~/.claude/skills/terraform-builder
+### Option 1: as a plugin (recommended)
+
+The plugin gets updates with one command. Inside a Claude Code session:
+
+```text
+/plugin marketplace add Ch1c4n0/terraform-skill
+/plugin install terraform-builder@terraform-skill
 ```
 
-To update later: `cd ~/.claude/skills/terraform-builder && git pull`.
+Or from your terminal, outside a session:
 
-**Claude app:** zip the folder and upload it as a skill in the app's settings, if your plan or organization allows it.
+```bash
+claude plugin marketplace add Ch1c4n0/terraform-skill
+claude plugin install terraform-builder@terraform-skill
+```
 
-**Recommended:** connect the Terraform MCP Server (requires Docker running):
+On Claude Code 2.1.275 or later, a single command does both steps:
+
+```text
+/plugin install terraform-builder --marketplace Ch1c4n0/terraform-skill
+```
+
+Restart Claude Code (or run `/reload-plugins`) to load it.
+
+| Task | Command |
+|---|---|
+| Update | `claude plugin marketplace update terraform-skill` then `claude plugin update terraform-builder@terraform-skill` |
+| Check | `claude plugin list` |
+| Remove | `claude plugin uninstall terraform-builder@terraform-skill` |
+
+### Option 2: as a standalone skill
+
+Copies only the skill folder into your personal skills.
+
+**macOS, Linux or Git Bash:**
+
+```bash
+git clone --depth 1 https://github.com/Ch1c4n0/terraform-skill.git /tmp/terraform-skill
+mkdir -p ~/.claude/skills
+cp -r /tmp/terraform-skill/skills/terraform-builder ~/.claude/skills/
+```
+
+**Windows (PowerShell):**
+
+```powershell
+git clone --depth 1 https://github.com/Ch1c4n0/terraform-skill.git $env:TEMP\terraform-skill
+New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+Copy-Item -Recurse "$env:TEMP\terraform-skill\skills\terraform-builder" "$HOME\.claude\skills\"
+```
+
+To update, delete `~/.claude/skills/terraform-builder` and run the commands again.
+
+**Claude app:** zip the `skills/terraform-builder` folder and upload it as a skill in the app's settings, if your plan or organization allows it.
+
+### Recommended: Terraform MCP Server
+
+Gives the skill the official provider documentation (requires Docker running):
 
 ```bash
 claude mcp add terraform -s user -t stdio -- docker run -i --rm hashicorp/terraform-mcp-server
@@ -102,6 +150,7 @@ Understand → Choose size → Research → Organize → Write → Validate → 
 
 ## Agents
 
+> File paths below are relative to `skills/terraform-builder/`.
 Agents are instructions for subagents. Specialists **only advise**: a single author writes the code, which keeps names and style consistent. The skill calls only the ones that matter for the request, because every agent costs tokens and tends to add things.
 
 **Clouds and platforms**
@@ -176,7 +225,7 @@ shop/
 
 ## Tests (evals)
 
-The `evals/` folder has test cases in the `claude plugin eval` format: S3 bucket, private Postgres on AWS, refactoring without destroying, API with Postgres on Azure, dev/prd with Docker and Cloud Run in production. Each one lists what a good answer must contain.
+The `skills/terraform-builder/evals/` folder has test cases in the `claude plugin eval` format: S3 bucket, private Postgres on AWS, refactoring without destroying, API with Postgres on Azure, dev/prd with Docker and Cloud Run in production. Each one lists what a good answer must contain.
 
 ## Safety
 

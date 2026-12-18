@@ -1,0 +1,15 @@
+{
+  "name": "terraform-skill",
+  "description": "Terraform skill with specialist agents, validation scripts and Well-Architected guidance",
+  "owner": {
+    "name": "Ch1c4n0",
+    "url": "https://github.com/Ch1c4n0"
+  },
+  "plugins": [
+    {
+      "name": "terraform-builder",
+      "source": "./",
+      "description": "Lean, secure and validated Terraform with specialist agents (AWS, Azure, GCP, OCI, Docker) and Well-Architected guidance"
+    }
+  ]
+}
