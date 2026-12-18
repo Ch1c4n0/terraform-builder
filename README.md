@@ -364,6 +364,8 @@ Plain Python, no external libraries.
 | `registry.py` | Latest versions and docs from the Terraform Registry | `python3 scripts/registry.py docs aws s3_bucket` |
 | `hcl_blocks.py` | Reads `.tf` block structure; shared by the other scripts | — |
 
+The first validation downloads each provider once into a shared cache (`~/.cache/terraform-builder`, or the Docker volume `terraform-builder-cache` on Windows and macOS); later runs, environments and projects reuse it. Installing Terraform locally is faster than running it through Docker.
+
 `validate.py` exit codes: `0` everything passed, `1` something failed, `2` nothing failed but some step could not run.
 
 Example structure created by `scaffold.py`:

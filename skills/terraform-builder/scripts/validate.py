@@ -7,12 +7,14 @@ Cada ferramenta roda pela versao instalada ou, se nao houver, pelo Docker.
 Saida: 0 = tudo passou | 1 = algo falhou | 2 = nada falhou, mas algo nao rodou
 """
 import argparse
+import re
 import hashlib
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +32,12 @@ CLOUD_PREFIXES = ("AWS_", "ARM_", "AZURE_", "GOOGLE_", "GCLOUD_", "CLOUDSDK_",
                   "TFE_", "TF_TOKEN_", "TF_VAR_", "TF_CLI_ARGS", "DIGITALOCEAN_",
                   "CLOUDFLARE_", "KUBE", "VAULT_", "GITHUB_", "GH_", "DOCKER_")
 MAX_OUTPUT = 6000
+CACHE = Path.home() / ".cache" / "terraform-builder"
+# No Windows e no macOS, pastas do computador montadas no Docker sao lentas, e descompactar
+# um provider grande (como o azurerm) nelas pode levar muitos minutos. Um volume do Docker e rapido.
+DOCKER_VOLUME = os.getenv("TF_BUILDER_VOLUME", "terraform-builder-cache")
+USE_VOLUME = sys.platform != "linux"
+TIMEOUTS = {"init": 1800}  # o init baixa providers; o resto deve ser rapido
 
 
 @lru_cache(maxsize=None)
@@ -47,9 +55,12 @@ class Runner:
         self.project, self.root = project, root
         key = hashlib.sha256(str(project).encode()).hexdigest()[:12]
         # Fora do projeto, para nao mexer no .terraform que a pessoa ja usa.
-        self.cache = Path.home() / ".cache" / "terraform-builder" / key
+        self.key = key
+        self.cache = CACHE / key
         for name in ("tf", "tflint", "trivy"):
             (self.cache / name).mkdir(parents=True, exist_ok=True)
+        # Providers baixados ficam num cache so, usado por todos os ambientes e projetos.
+        (CACHE / "plugins").mkdir(parents=True, exist_ok=True)
         self.docker = docker_available()
 
     def binary(self, tool):
@@ -68,9 +79,13 @@ class Runner:
                or (registry_tokens and k.startswith("TF_TOKEN_"))}
         settings = {"TF_IN_AUTOMATION": "1", "TF_INPUT": "0", "CHECKPOINT_DISABLE": "1",
                     "AWS_EC2_METADATA_DISABLED": "true"}
-        base = str(self.cache) if local else "/cache"
+        if local:
+            base, plugins = str(self.cache), str(CACHE / "plugins")
+        else:
+            base = f"/cache/{self.key}" if USE_VOLUME else "/cache"
+            plugins = "/cache/plugins" if USE_VOLUME else "/plugins"
         settings.update(TF_DATA_DIR=f"{base}/tf", TFLINT_PLUGIN_DIR=f"{base}/tflint",
-                        TRIVY_CACHE_DIR=f"{base}/trivy")
+                        TRIVY_CACHE_DIR=f"{base}/trivy", TF_PLUGIN_CACHE_DIR=plugins)
         with tempfile.TemporaryDirectory() as empty_home:
             if local:
                 env.update(settings)
@@ -81,10 +96,13 @@ class Runner:
                 env, cwd = dict(os.environ), None
                 workdir = "/work/" + self.project.relative_to(self.root).as_posix()
                 mount = f"{self.root}:/work" + ("" if tool == "terraform" else ":ro")
-                cmd = ["docker", "run", "--rm", "-v", mount,
-                       "-v", f"{self.cache}:/cache", "-w", workdir, "-e", "HOME=/tmp"]
-                if hasattr(os, "getuid"):
-                    cmd += ["--user", f"{os.getuid()}:{os.getgid()}"]
+                cmd = ["docker", "run", "--rm", "-v", mount, "-w", workdir, "-e", "HOME=/tmp"]
+                if USE_VOLUME:
+                    prepare_volume()
+                    cmd += ["-v", f"{DOCKER_VOLUME}:/cache"]
+                else:  # Linux: pasta local e mesmo usuario, para os arquivos nao virarem do root
+                    cmd += ["-v", f"{self.cache}:/cache", "-v", f"{CACHE / 'plugins'}:/plugins",
+                            "--user", f"{os.getuid()}:{os.getgid()}"]
                 for key, value in settings.items():
                     cmd += ["-e", f"{key}={value}"]
                 if registry_tokens:
@@ -94,11 +112,54 @@ class Runner:
                 cmd += [IMAGES[tool], *args]
             try:
                 done = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE,
-                                      stderr=subprocess.STDOUT, timeout=900,
+                                      stderr=subprocess.STDOUT, timeout=TIMEOUTS.get(args[0], 900),
                                       encoding="utf-8", errors="replace")
                 return done.returncode, done.stdout.strip()
             except subprocess.TimeoutExpired:
-                return 124, "Tempo esgotado (15 minutos)."
+                minutes = TIMEOUTS.get(args[0], 900) // 60
+                return 124, f"Tempo esgotado ({minutes} minutos). Confira a internet e o Docker."
+
+
+@lru_cache(maxsize=None)
+def prepare_volume():
+    """Cria no volume do Docker a pasta do cache de providers, que o Terraform exige existir."""
+    try:
+        subprocess.run(["docker", "run", "--rm", "-v", f"{DOCKER_VOLUME}:/cache", "--entrypoint", "/bin/sh",
+                        IMAGES["terraform"], "-c", "mkdir -p /cache/plugins"],
+                       capture_output=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired):
+        pass  # sem a pasta o Terraform so nao reaproveita downloads
+
+
+def provider_sources(folder):
+    """Enderecos dos providers exigidos numa pasta, ex.: {'hashicorp/azurerm'}."""
+    found = set()
+    for path in folder.glob("*.tf"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        found.update(s.lower() for s in re.findall(r'source\s*=\s*"([\w.-]+/[\w.-]+(?:/[\w.-]+)?)"', text))
+    return {s.split("/", 1)[1] if s.count("/") == 2 else s for s in found}
+
+
+def locked_sources(lock):
+    return {s.split("/", 1)[1] for s in re.findall(r'provider\s+"([^"]+)"', lock.read_text(encoding="utf-8"))}
+
+
+def borrow_lock(folder, donors):
+    """Copia o lock file de outra pasta com os mesmos providers, para o init usar o cache.
+
+    Sem lock file, o Terraform baixa o provider de novo mesmo que ele esteja no cache.
+    O lock copiado veio do Registry, com as assinaturas de todos os sistemas operacionais.
+    """
+    lock = folder / ".terraform.lock.hcl"
+    if lock.exists():
+        return False
+    needed = provider_sources(folder)
+    for donor in donors:
+        donor_lock = donor / ".terraform.lock.hcl"
+        if needed and donor_lock.exists() and needed <= locked_sources(donor_lock):
+            shutil.copyfile(donor_lock, lock)
+            return True
+    return False
 
 
 def find_root(project):
@@ -118,11 +179,12 @@ def targets(project):
 
 class Report:
     def __init__(self):
-        self.results = []
+        self.results, self.elapsed = [], 0
 
     def record(self, name, status, detail="", show=False):
         self.results.append((name, status))
-        print(f"{status:<10} {name}" + (f"  ({detail.splitlines()[0]})" if detail and not show else ""))
+        took, self.elapsed = (f"  [{self.elapsed:.0f}s]" if self.elapsed >= 5 else ""), 0
+        print(f"{status:<10} {name}{took}" + (f"  ({detail.splitlines()[0]})" if detail and not show else ""))
         if show and detail:
             print("\n".join("    " + line for line in detail[-MAX_OUTPUT:].splitlines()))
 
@@ -130,7 +192,10 @@ class Report:
         if not runner.source(tool):
             self.record(name, "NAO RODOU", f"instale {tool} ou abra o Docker")
             return False
+        start = time.monotonic()
+        print(f"...        {name}" + ("  (pode levar alguns minutos na primeira vez)" if args[0] == "init" else ""))
         code, output = runner.run(tool, args, **kwargs)
+        self.elapsed = time.monotonic() - start
         if code == 125 and runner.source(tool) == "docker":  # o container nem chegou a abrir
             self.record(name, "NAO RODOU", f"o Docker nao conseguiu usar {IMAGES[tool]}")
             print("\n".join("    " + line for line in output[-MAX_OUTPUT:].splitlines()))
@@ -151,7 +216,7 @@ class Report:
         return 1 if failed else 2 if skipped else 0
 
 
-def validate_folder(report, runner, prefix, keep_lock):
+def validate_folder(report, runner, prefix, keep_lock, donors=(), restore=None):
     """init, validate, testes e tflint de uma pasta."""
     folder = runner.project
     tests = [path for pattern in ("*.tftest.hcl", "*.tftest.json") for place in ("", "tests/")
@@ -161,8 +226,17 @@ def validate_folder(report, runner, prefix, keep_lock):
     if not is_module or tests:
         lock = folder / ".terraform.lock.hcl"
         before = lock.read_bytes() if lock.exists() else None
-        ready = report.step(runner, prefix + "init", "terraform",
-                            ["init", "-backend=false", "-input=false", "-no-color"], registry_tokens=True)
+        init = ["init", "-backend=false", "-input=false", "-no-color"]
+        if borrow_lock(folder, donors):
+            code, _ = runner.run("terraform", init, registry_tokens=True)
+            if code != 0:  # versoes diferentes: volta ao init normal
+                lock.unlink(missing_ok=True)
+                ready = report.step(runner, prefix + "init", "terraform", init, registry_tokens=True)
+            else:
+                ready = True
+                report.record(prefix + "init", "PASSOU", "providers reaproveitados do cache")
+        else:
+            ready = report.step(runner, prefix + "init", "terraform", init, registry_tokens=True)
         if ready:
             report.step(runner, prefix + "validate", "terraform", ["validate", "-no-color"])
         else:
@@ -176,11 +250,8 @@ def validate_folder(report, runner, prefix, keep_lock):
                 report.step(runner, prefix + "testes", "terraform", ["test", "-no-color"], isolated=True)
             else:
                 report.record(prefix + "testes", "NAO RODOU", "depende do init")
-        if not keep_lock or is_module:  # desfaz o que o init escreveu no lock file
-            if before is None:
-                lock.unlink(missing_ok=True)
-            elif not lock.exists() or lock.read_bytes() != before:
-                lock.write_bytes(before)
+        if not keep_lock or is_module:  # desfaz depois, ao final: outras pastas ainda usam este lock
+            restore.append((lock, before))
 
     config = folder / ".tflint.hcl"
     if config.exists() and 'plugin "' in config.read_text(encoding="utf-8") and runner.source("tflint"):
@@ -189,6 +260,7 @@ def validate_folder(report, runner, prefix, keep_lock):
 
 
 def main():
+    sys.stdout.reconfigure(line_buffering=True)  # mostra o progresso mesmo com a saida num arquivo
     parser = argparse.ArgumentParser(description="Valida um projeto Terraform sem criar recursos.")
     parser.add_argument("project", nargs="?", default=".",
                         help="pasta com .tf, ou a pasta que contem environments/ e modules/")
@@ -216,9 +288,19 @@ def main():
                   "\n".join(f"{level}: {message}" for level, message in structure), show=True)
     report.step(whole, "formatacao", "terraform",
                 ["fmt", "-recursive"] + (["-check", "-diff"] if opts.check else []))
-    for folder in folders:
-        prefix = "" if folder == project else folder.relative_to(project).as_posix() + ": "
-        validate_folder(report, Runner(folder, root), prefix, keep_lock=not opts.check)
+    done, restore = [], []
+    try:
+        for folder in folders:
+            prefix = "" if folder == project else folder.relative_to(project).as_posix() + ": "
+            validate_folder(report, Runner(folder, root), prefix, keep_lock=not opts.check,
+                            donors=done, restore=restore)
+            done.append(folder)
+    finally:
+        for lock, before in restore:  # o lock file volta a ser o que era
+            if before is None:
+                lock.unlink(missing_ok=True)
+            elif not lock.exists() or lock.read_bytes() != before:
+                lock.write_bytes(before)
     report.step(whole, "trivy (seguranca)", "trivy",
                 ["fs", "--quiet", "--scanners", "misconfig,secret", "--severity", "HIGH,CRITICAL",
                  "--exit-code", "1", "--skip-dirs", "**/.terraform", "."])

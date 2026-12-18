@@ -364,6 +364,8 @@ Python puro, sem bibliotecas externas.
 | `registry.py` | Últimas versões e documentação do Terraform Registry | `python3 scripts/registry.py docs aws s3_bucket` |
 | `hcl_blocks.py` | Lê a estrutura de blocos dos `.tf`; usado pelos outros scripts | — |
 
+A primeira validação baixa cada provider uma vez para um cache compartilhado (`~/.cache/terraform-builder`, ou o volume Docker `terraform-builder-cache` no Windows e no macOS); as rodadas, ambientes e projetos seguintes reaproveitam. Ter o Terraform instalado na máquina é mais rápido que rodar pelo Docker.
+
 Saída do `validate.py`: `0` tudo passou, `1` algo falhou, `2` nada falhou, mas alguma etapa não rodou.
 
 Exemplo de estrutura criada pelo `scaffold.py`:

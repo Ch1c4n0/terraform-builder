@@ -56,6 +56,8 @@ python3 scripts/validate.py CAMINHO_DO_PROJETO
 
 O script usa as ferramentas instaladas ou, na falta delas, o Docker. Confere a estrutura e executa `fmt`, `init -backend=false`, `validate`, `test`, TFLint e Trivy. Não cria recursos nem usa suas credenciais de nuvem. Ele **formata os arquivos** e pode criar o `.terraform.lock.hcl`; numa revisão em que nada pode mudar, use `--check`.
 
+A primeira validação de um provider grande (Azure, AWS, Google) pode levar alguns minutos: o `init` baixa o provider. Ele fica num cache compartilhado, então as rodadas seguintes, os outros ambientes e os outros projetos não baixam de novo. O script mostra cada etapa ao começar (`...`) e o tempo das demoradas. Ao esperar, leia essa saída e diga à pessoa em qual etapa está; se uma etapa passar de 15 minutos, interrompa e mostre a saída em vez de continuar esperando. Se o script usar o Docker para o Terraform, sugira instalar o Terraform na máquina: é mais rápido.
+
 Corrija a causa e rode de novo, até 3 rodadas. Se ainda falhar, pare e mostre o erro: repetir às cegas costuma gerar gambiarra. Não silencie alerta (`tflint-ignore`, `trivy:ignore`) sem um comentário com o motivo.
 
 `validate` confere a sintaxe e o schema, mas não garante que o `apply` funcione (cotas, permissões e nomes já em uso só aparecem depois). Não prometa além disso.
