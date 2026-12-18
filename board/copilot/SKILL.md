@@ -1,6 +1,6 @@
 ---
 name: board
-description: Abre o Board do Terraform Builder para o GitHub Copilot CLI: painel no navegador com tokens e consumo (AIU) por projeto e por dia, threads, plan/apply/validate, telemetria dos 13 agentes especialistas e as conclusões finais. Use quando o usuário disser "board", "dashboard de uso", "quanto gastei", "consumo por projeto" ou "quais agentes foram chamados".
+description: Abre o Board do Terraform Builder para o GitHub Copilot CLI, com painel no navegador com tokens e consumo (AIU) por projeto e por dia, threads, plan/apply/validate, telemetria dos 13 agentes especialistas e as conclusões finais. Use quando o usuário disser "board", "dashboard de uso", "quanto gastei", "consumo por projeto" ou "quais agentes foram chamados".
 ---
 
 # Board (Copilot)
