@@ -90,11 +90,59 @@ To update, delete `~/.claude/skills/terraform-builder` and run the commands agai
 
 ### Recommended: Terraform MCP Server
 
-Gives the skill the official provider documentation (requires Docker running):
+The [Terraform MCP Server](https://github.com/hashicorp/terraform-mcp-server) is HashiCorp's official server that gives Claude live access to the Terraform Registry: current provider versions, resource documentation, modules and policies. With it, the skill confirms every argument in the official docs before writing, instead of relying on memory. The skill still works without it, using `scripts/registry.py`, but the MCP is faster and more complete.
+
+Choose **one** of the options below. All of them use the name `terraform`, so remove the old one before switching: `claude mcp remove terraform -s user`.
+
+| Option | Runs on | Needs | Best for |
+|---|---|---|---|
+| A. Local with Docker | Your computer | Docker running | Most people, public Registry only |
+| B. Local with HCP Terraform | Your computer | Docker + HCP Terraform or Terraform Enterprise token | Reading your workspaces and private modules |
+| C. Remote, hosted by HashiCorp | HashiCorp's servers | HCP Terraform token | No Docker on your machine |
+
+**A. Local with Docker (public Registry, no token)**
 
 ```bash
 claude mcp add terraform -s user -t stdio -- docker run -i --rm hashicorp/terraform-mcp-server
 ```
+
+Only the `registry` toolset is on by default: public docs, versions and modules. Nothing in your cloud or HCP account is touched.
+
+**B. Local with HCP Terraform or Terraform Enterprise**
+
+Adds your private registry and workspaces. Create a token in HCP Terraform (User settings > Tokens), then:
+
+```bash
+export TFE_TOKEN="paste-your-token-in-your-own-terminal"
+
+claude mcp add terraform -s user -e TFE_TOKEN=$TFE_TOKEN -t stdio -- \
+  docker run -i --rm -e TFE_TOKEN hashicorp/terraform-mcp-server \
+  --toolsets=registry,registry-private,terraform
+```
+
+For Terraform Enterprise, also pass your server address (with `https://`): add `-e TFE_ADDRESS=https://tfe.example.com` to `claude mcp add` and `-e TFE_ADDRESS` to `docker run`.
+
+**C. Remote server hosted by HashiCorp**
+
+```bash
+claude mcp add terraform https://mcp.terraform.io/mcp -s user -t http \
+  --header "Authorization: Bearer $TFE_TOKEN"
+```
+
+**Check that it works**
+
+```bash
+claude mcp list
+```
+
+`terraform` should show as connected. Inside Claude Code, `/mcp` lists its tools. If the first start fails, run `docker pull hashicorp/terraform-mcp-server` and try again (the download may have timed out).
+
+**Security**
+
+- Never paste the token in a chat with Claude. Type it only in your own terminal.
+- Claude Code saves the token in plain text in `~/.claude.json`. Don't share or commit that file.
+- Tools that **change** HCP Terraform (create runs, apply, delete) stay off unless you set `ENABLE_TF_OPERATIONS=true`. Keep them off: the skill never runs `apply` anyway.
+- HashiCorp advises against using the server with untrusted MCP clients or models.
 
 **Requirements:** Python 3.9+. For validation, Terraform (or OpenTofu), TFLint and Trivy installed, **or** just Docker running.
 
