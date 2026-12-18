@@ -39,30 +39,30 @@ Há dois jeitos de instalar. Escolha **um**: se instalar os dois, o Claude vê a
 O plugin recebe atualizações com um comando. Dentro de uma sessão do Claude Code:
 
 ```text
-/plugin marketplace add Ch1c4n0/terraform-skill
-/plugin install terraform-builder@terraform-skill
+/plugin marketplace add Ch1c4n0/terraform-builder
+/plugin install terraform-builder@terraform-builder
 ```
 
 Ou no terminal, fora de uma sessão:
 
 ```bash
-claude plugin marketplace add Ch1c4n0/terraform-skill
-claude plugin install terraform-builder@terraform-skill
+claude plugin marketplace add Ch1c4n0/terraform-builder
+claude plugin install terraform-builder@terraform-builder
 ```
 
 No Claude Code 2.1.275 ou mais novo, um comando só faz os dois passos:
 
 ```text
-/plugin install terraform-builder --marketplace Ch1c4n0/terraform-skill
+/plugin install terraform-builder --marketplace Ch1c4n0/terraform-builder
 ```
 
 Reinicie o Claude Code (ou rode `/reload-plugins`) para carregar.
 
 | Tarefa | Comando |
 |---|---|
-| Atualizar | `claude plugin marketplace update terraform-skill` e depois `claude plugin update terraform-builder@terraform-skill` |
+| Atualizar | `claude plugin marketplace update terraform-builder` e depois `claude plugin update terraform-builder@terraform-builder` |
 | Conferir | `claude plugin list` |
-| Remover | `claude plugin uninstall terraform-builder@terraform-skill` |
+| Remover | `claude plugin uninstall terraform-builder@terraform-builder` |
 
 ### Opção 2: como skill avulsa
 
@@ -71,17 +71,17 @@ Copia só a pasta da skill para as suas skills pessoais.
 **macOS, Linux ou Git Bash:**
 
 ```bash
-git clone --depth 1 https://github.com/Ch1c4n0/terraform-skill.git /tmp/terraform-skill
+git clone --depth 1 https://github.com/Ch1c4n0/terraform-builder.git /tmp/terraform-builder
 mkdir -p ~/.claude/skills
-cp -r /tmp/terraform-skill/skills/terraform-builder ~/.claude/skills/
+cp -r /tmp/terraform-builder/skills/terraform-builder ~/.claude/skills/
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-git clone --depth 1 https://github.com/Ch1c4n0/terraform-skill.git $env:TEMP\terraform-skill
+git clone --depth 1 https://github.com/Ch1c4n0/terraform-builder.git $env:TEMP\terraform-builder
 New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
-Copy-Item -Recurse "$env:TEMP\terraform-skill\skills\terraform-builder" "$HOME\.claude\skills\"
+Copy-Item -Recurse "$env:TEMP\terraform-builder\skills\terraform-builder" "$HOME\.claude\skills\"
 ```
 
 Para atualizar, apague `~/.claude/skills/terraform-builder` e rode os comandos de novo.
