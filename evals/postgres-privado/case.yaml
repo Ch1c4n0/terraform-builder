@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: postgres-privado
+expected_outcome: |
+  VPC com sub-redes privadas e RDS Postgres privado, criptografado, com senha gerenciada pela AWS.

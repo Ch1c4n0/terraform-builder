@@ -1,0 +1,14 @@
+# Terraform (o .terraform.lock.hcl deve ir para o Git)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+*_override.tf
+
+# Podem conter segredos
+*.tfvars
+*.tfvars.json
+!*.example.tfvars

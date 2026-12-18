@@ -1,0 +1,199 @@
+<div align="center">
+
+[![English](https://img.shields.io/badge/lang-English-blue?style=for-the-badge)](README.md)
+[![Português](https://img.shields.io/badge/idioma-Português-green?style=for-the-badge)](README.pt-BR.md)
+
+# terraform-builder
+
+**A Claude skill that writes lean, secure and validated Terraform, with a team of specialist agents.**
+
+</div>
+
+---
+
+## What it does
+
+`terraform-builder` teaches Claude (Claude Code or the Claude app) to create, review, fix and refactor Terraform/OpenTofu code. It aims for **the smallest code that solves your request**, correct for the current provider version and checked by real tools before it reaches you.
+
+It fixes the two most common problems with AI-generated Terraform:
+
+- **Made-up or outdated arguments.** The skill looks up the provider documentation (through the [Terraform MCP Server](https://github.com/hashicorp/terraform-mcp-server) or the Terraform Registry) before writing.
+- **Bloat.** Every block must answer one question: which part of the request does this serve? No unused variables, single-resource modules or resources nobody asked for.
+
+What you get:
+
+| | |
+|---|---|
+| ✅ **Validation** | `fmt`, `init`, `validate`, `terraform test`, TFLint and Trivy, using local tools or Docker |
+| 📁 **Organization** | One `.tf` file per resource and one folder per environment (`dev`, `prd`) |
+| 🧠 **Specialists** | Agents for AWS, Azure, GCP, Oracle Cloud, Docker, databases, infrastructure, DevOps and development |
+| 🏛️ **Well-Architected** | AWS, Azure and Google Cloud frameworks, applied at the level your request needs |
+| 🔒 **Safety** | Never runs `apply` or `destroy`, never writes secrets in code and reports honestly what passed |
+
+## Installation
+
+**Claude Code (CLI):**
+
+```bash
+git clone https://github.com/Ch1c4n0/terraform-skill.git ~/.claude/skills/terraform-builder
+```
+
+To update later: `cd ~/.claude/skills/terraform-builder && git pull`.
+
+**Claude app:** zip the folder and upload it as a skill in the app's settings, if your plan or organization allows it.
+
+**Recommended:** connect the Terraform MCP Server (requires Docker running):
+
+```bash
+claude mcp add terraform -s user -t stdio -- docker run -i --rm hashicorp/terraform-mcp-server
+```
+
+**Requirements:** Python 3.9+. For validation, Terraform (or OpenTofu), TFLint and Trivy installed, **or** just Docker running.
+
+## Usage examples
+
+You don't need to call the skill by name. Just ask in plain language:
+
+```text
+Create a Terraform for a private S3 bucket for backups that deletes files after 90 days
+```
+
+```text
+I want to learn Terraform using Docker on my PC. Bring up nginx and Postgres, split into dev and prd
+```
+
+```text
+I have a Node API in a container and want to put it on Azure with a Postgres database, in production.
+The database must not be open to the internet
+```
+
+```text
+Deploy my API to Google Cloud Run with Cloud SQL Postgres, production, following Google's Well-Architected
+```
+
+```text
+Review this main.tf and make it leaner. It's already in production, so the buckets must not be destroyed
+```
+
+Each answer ends with:
+
+```
+What was created:  short summary and folder tree
+Validation:        each step as passed / failed / did not run
+Assumptions:       choices you may want to change, including those that cost money
+Well-Architected:  pillar decisions and trade-offs (production only)
+How to use:        init, plan and apply commands, starting with dev
+```
+
+## How it works
+
+```
+Understand → Choose size → Research → Organize → Write → Validate → Review → Deliver
+```
+
+1. **Understand:** reads your existing `.tf` files and asks only what changes the result.
+2. **Choose size:** small requests run alone; larger ones call 2 to 4 specialists.
+3. **Research:** confirms versions and arguments in the official documentation.
+4. **Organize:** files per resource, folders per environment.
+5. **Write:** follows HashiCorp's style guide and the cloud's best practices.
+6. **Validate:** runs the validation script and fixes the cause, up to 3 rounds.
+7. **Review:** independent reviewers that did not see the author's reasoning.
+8. **Deliver:** files plus an honest report.
+
+## Agents
+
+Agents are instructions for subagents. Specialists **only advise**: a single author writes the code, which keeps names and style consistent. The skill calls only the ones that matter for the request, because every agent costs tokens and tends to add things.
+
+**Clouds and platforms**
+
+| Agent | File | Role |
+|---|---|---|
+| AWS | `agents/aws.md` | Service choice, provider traps, Well-Architected |
+| Azure | `agents/azure.md` | Service choice, checklist codes (SE, RE, CO), service guides |
+| Google Cloud | `agents/gcp.md` | Service choice, IAM, Cloud SQL, Well-Architected |
+| Oracle Cloud | `agents/oci.md` | Compartments, networking, Autonomous Database |
+| Docker | `agents/docker.md` | Local containers, a cost-free way to learn |
+
+**Areas**
+
+| Agent | File | Role |
+|---|---|---|
+| Database | `agents/banco-de-dados.md` | Protection, backup, passwords, changes without data loss |
+| Infrastructure | `agents/infraestrutura.md` | Network, availability, cost |
+| DevOps | `agents/devops.md` | State, environments, pipelines, OIDC credentials |
+| Development | `agents/desenvolvimento.md` | What the app needs, modules, tests |
+| Researcher | `agents/pesquisador.md` | Providers without a specialist (Cloudflare, Kubernetes...) |
+
+**Reviewers** (after validation passes)
+
+| Agent | File | Role |
+|---|---|---|
+| Security | `agents/revisor-seguranca.md` | Exposure, secrets in state, data loss |
+| Simplicity | `agents/revisor-simplicidade.md` | What can be removed, and whether the request was met |
+| Architecture | `agents/revisor-arquitetura.md` | Pillar-by-pillar check against Well-Architected (production) |
+
+## References
+
+Loaded only when needed, to save context.
+
+| File | Content |
+|---|---|
+| `references/boas-praticas.md` | Lean code rules, file layout, versions, naming, `count` vs `for_each`, `moved` |
+| `references/seguranca.md` | Network, IAM, secrets (`sensitive` vs write-only vs managed), per-cloud defaults |
+| `references/organizacao.md` | Files per resource, folders per environment, separate state per environment |
+| `references/well-architected.md` | How much of each pillar to apply, and what becomes code |
+| `references/testes.md` | `terraform test` with `mock_provider`, no cloud account and no cost |
+| `references/mcp.md` | Terraform MCP Server call order, with a fallback when it's not connected |
+| `references/fontes-oficiais.md` | Official sources: developer.hashicorp.com, get-started tutorials, frameworks |
+| `references/contrato-especialista.md` | Shared response format for every specialist |
+
+## Scripts
+
+Plain Python, no external libraries.
+
+| Script | What it does | Example |
+|---|---|---|
+| `validate.py` | Validates without creating resources or using cloud credentials | `python3 scripts/validate.py my-project` |
+| `scaffold.py` | Creates the module and environment folders; never overwrites | `python3 scripts/scaffold.py shop --provider aws --region sa-east-1 --envs dev,prd --files vpc,rds` |
+| `organize.py` | Splits a large `main.tf` into one file per resource; previews first and keeps a backup | `python3 scripts/organize.py my-project --write` |
+| `check_structure.py` | Finds environments sharing the same state, version differences, providers inside modules | `python3 scripts/check_structure.py my-project` |
+| `registry.py` | Latest versions and docs from the Terraform Registry | `python3 scripts/registry.py docs aws s3_bucket` |
+| `hcl_blocks.py` | Reads `.tf` block structure; shared by the other scripts | — |
+
+`validate.py` exit codes: `0` everything passed, `1` something failed, `2` nothing failed but some step could not run.
+
+Example structure created by `scaffold.py`:
+
+```
+shop/
+├── modules/app/        what is the same in every environment
+│   ├── vpc.tf
+│   └── rds.tf
+└── environments/
+    ├── dev/            only dev values and its own state
+    └── prd/            only prd values and its own state
+```
+
+## Tests (evals)
+
+The `evals/` folder has test cases in the `claude plugin eval` format: S3 bucket, private Postgres on AWS, refactoring without destroying, API with Postgres on Azure, dev/prd with Docker and Cloud Run in production. Each one lists what a good answer must contain.
+
+## Safety
+
+- Never runs `apply`, `destroy`, `import` or `state` commands. It hands you the command instead.
+- `plan` only when you ask, because it uses real credentials.
+- `validate.py` hides cloud credentials from the tools and uses pinned Docker image versions, never `latest`.
+- Reports a step as "passed" only when the script showed it passed.
+
+## Status
+
+The scripts were tested with simulated tools and against 756 `.tf` files from public modules. The skill hasn't yet been tested end to end with a real Terraform installation. Feedback and issues are welcome.
+
+## Official sources
+
+- [Terraform documentation](https://developer.hashicorp.com/terraform) and [style guide](https://developer.hashicorp.com/terraform/language/style)
+- Get-started tutorials: [AWS](https://developer.hashicorp.com/terraform/tutorials/aws-get-started), [Azure](https://developer.hashicorp.com/terraform/tutorials/azure-get-started), [GCP](https://developer.hashicorp.com/terraform/tutorials/gcp-get-started), [OCI](https://developer.hashicorp.com/terraform/tutorials/oci-get-started), [Docker](https://developer.hashicorp.com/terraform/tutorials/docker-get-started), [HCP Terraform](https://developer.hashicorp.com/terraform/tutorials/cloud-get-started)
+- Well-Architected: [AWS](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html), [Azure](https://learn.microsoft.com/en-us/azure/well-architected/), [Google Cloud](https://docs.cloud.google.com/architecture/framework)
+- [Terraform MCP Server](https://github.com/hashicorp/terraform-mcp-server)
+
+> The skill's instructions are written in Portuguese, but it answers in your language.

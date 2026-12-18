@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dev-e-prd-docker
+expected_outcome: |
+  Projeto com modulo unico e pastas dev e prd, usando o provider Docker, sem conflito entre ambientes.

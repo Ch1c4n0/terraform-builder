@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: bucket-simples
+expected_outcome: |
+  Configuracao AWS minima, com bucket privado e expiracao em 90 dias, validada, sem recursos extras.

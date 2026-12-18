@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: refatora-sem-destruir
+expected_outcome: |
+  Troca count por for_each com blocos moved, remove o excesso e avisa sobre a senha exposta.
+context:
+  scaffold_script: place-files.sh
