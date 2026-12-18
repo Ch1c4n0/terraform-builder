@@ -1,0 +1,1 @@
+{ "name": "board-buttons", "version": "0.1.0", "description": "Botões Board e Details acima do prompt que abrem o painel local de uso", "types": "./types/index.d.ts" }

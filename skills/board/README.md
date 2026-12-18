@@ -1,0 +1,107 @@
+# Board · Terraform Builder
+
+Painel local de uso da skill **Terraform Builder**: tokens, custo, threads, plan/apply/validate, telemetria dos 13 agentes especialistas e as conclusões finais de cada projeto.
+
+## Como abrir
+
+- No terminal: botão **▣ Board** (abre a página no navegador) e **▸ Details** (abre o painel dos agentes logo abaixo do prompt).
+- Pela skill: `/board`.
+- Menu da página: **Dashboard**, **Agentes** e **Reports**.
+
+O Board só conta sessões em que a skill Terraform Builder foi chamada. Chamar um agente fora da skill não aparece nele.
+
+## Quando usar cada agente
+
+Peça pelo nome, ou descreva o pedido que a skill escolhe de 2 a 4 especialistas. Cada agente gasta tokens, então num pedido pequeno (até uns 5 recursos) a skill lê o arquivo sozinha, sem abrir agente.
+
+### Especialistas (antes de escrever o código)
+
+| Agente | Use quando | Exemplo de pedido |
+|---|---|---|
+| **aws** | O pedido envolve AWS | `Use o terraform-builder com o especialista aws: VPC com 2 subnets privadas e um ECS Fargate atrás de ALB.` |
+| **azure** | O pedido envolve Azure | `Terraform Builder, agente azure: resource group, storage account com criptografia e private endpoint.` |
+| **gcp** | O pedido envolve Google Cloud | `Terraform Builder, agente gcp: bucket no Cloud Storage com versionamento e uma service account só de leitura.` |
+| **oci** | O pedido envolve Oracle Cloud | `Terraform Builder, agente oci: compartimento, VCN e uma instância Always Free.` |
+| **docker** | Contêineres locais criados pelo Terraform | `Terraform Builder, agente docker: suba nginx e redis locais com rede própria e volume.` |
+| **banco-de-dados** | Criar, migrar ou alterar banco, cache ou dado que não pode sumir | `Terraform Builder, agente banco-de-dados: PostgreSQL gerenciado com backup, sem acesso público e proteção contra exclusão.` |
+| **infraestrutura** | Rede, computação, alta disponibilidade e custo | `Terraform Builder, agente infraestrutura: desenhe a rede e a computação para 2 zonas e me diga o que custa mais.` |
+| **devops** | State remoto, ambientes, pipeline, credenciais, trabalho em time | `Terraform Builder, agente devops: state remoto com lock, pastas dev e prd e pipeline no GitHub Actions.` |
+| **desenvolvimento** | Publicar uma aplicação, criar módulo reutilizável, testes | `Terraform Builder, agente desenvolvimento: transforme isso em módulo reutilizável com variáveis validadas e um teste .tftest.hcl.` |
+| **pesquisador** | Provider sem especialista (Cloudflare, Kubernetes, GitHub...) | `Terraform Builder, agente pesquisador: registro DNS e regra de WAF na Cloudflare, confirmando a versão atual do provider.` |
+
+### Revisores (depois que a validação passar)
+
+| Agente | Use quando | Exemplo de pedido |
+|---|---|---|
+| **revisor-seguranca** | Antes de aplicar: segredos, acesso público, criptografia, permissões | `Terraform Builder, agente revisor-seguranca: revise a pasta atual e liste só o que é risco real.` |
+| **revisor-simplicidade** | O código ficou grande: recursos, variáveis ou módulos a mais | `Terraform Builder, agente revisor-simplicidade: o que dá para remover ou juntar sem mudar o resultado?` |
+| **revisor-arquitetura** | Produção na AWS, Azure ou GCP: confere contra o Well-Architected da nuvem | `Terraform Builder, agente revisor-arquitetura: confira este código contra o Well-Architected da Azure.` |
+
+Os dois primeiros revisores rodam juntos; em produção inclua o de arquitetura.
+
+## Combinações comuns
+
+- API em contêiner com Postgres no Azure: `azure` + `banco-de-dados` + `desenvolvimento`, depois os revisores.
+- Pipeline no GitHub Actions para o Terraform da AWS: `aws` + `devops`.
+- Mesma aplicação na AWS e no GCP: `aws` + `gcp` + `infraestrutura`, um diretório por nuvem.
+- Revisar um Terraform existente: `terraform validate` primeiro, depois `revisor-seguranca` + `revisor-simplicidade`.
+
+## Para ver tudo funcionando
+
+1. Chame a skill (por exemplo, `Use o terraform-builder para ...`).
+2. Clique em **▸ Details**: o agente em execução fica colorido e com "trabalhando".
+3. Clique em **▣ Board** e abra **Agentes** para ver a telemetria por cor e **Reports** para ler a conclusão final.
+
+## Arquivos
+
+- `SKILL.md`: instruções da skill `/board`.
+- `scripts/board.py`: lê os transcritos em `~/.claude/projects` e gera os dados.
+- `scripts/page.html`: a página do Board.
+- O mod do terminal fica em `~/.claude/dev-mods/*/board-buttons/`.
+
+Custo é estimativa por tabela fixa de preço (`PRICES` em `board.py`). "Trabalhando" é inferido de atividade recente do arquivo do agente.
+
+## Instalação
+
+Tudo roda local, só com Python 3 (sem pacotes extras). As pastas de origem ficam dentro desta skill: `mod/` (botões do Claude Code), `vscode/` (extensão do VS Code) e `scripts/`.
+
+### 1. Skill `/board` no Claude Code
+
+Com o plugin `terraform-builder` instalado ou atualizado (`/plugin update`), `skills/board` já vem junto. Como skill avulsa, a pasta `~/.claude/skills/board` já é a skill. Em outra máquina, copie a pasta inteira para `~/.claude/skills/board` e reinicie o Claude Code. Teste com `/board`.
+
+### 2. Botões no terminal do Claude Code (mod)
+
+O mod `board-buttons` desenha "Terraform Builder", "▣ Board" e "▸ Details" acima do prompt.
+
+1. Copie `board/mod/board-buttons` (deste repositório) para uma pasta fixa, por exemplo `~/.claude/mods/board-buttons`.
+2. Inicie o Claude Code apontando para ela:
+   ```
+   claude --plugin-dir ~/.claude/mods/board-buttons
+   ```
+   Para não repetir a flag, defina a variável de ambiente `CLAUDE_CODE_PLUGIN_DIRS` com esse caminho.
+3. Confirme com `claude plugin validate ~/.claude/mods/board-buttons`. Os avisos de README, LICENSE e ícone são só do catálogo e podem ser ignorados.
+
+O mod procura o script em `~/.claude/skills/board/scripts/board.py` e, se não achar, na skill `board` do plugin `terraform-builder`, então a skill precisa estar instalada (passo 1).
+
+Durante o desenvolvimento, uma pasta de mods da sessão (`~/.claude/dev-mods/<id-da-sessão>/`) é recarregada sozinha quando o Claude Code pergunta "Turn on the mods Claude writes in this session?" e você aceita.
+
+### 3. Claude Code dentro do VS Code
+
+A extensão do Claude Code no VS Code usa o mesmo motor, então o `--plugin-dir` acima deve valer também. Defina `CLAUDE_CODE_PLUGIN_DIRS` no ambiente que inicia o VS Code (ou nas variáveis de ambiente do usuário no Windows) e reinicie. Não testei os botões nessa superfície; se não aparecerem, use a extensão do passo 5 ou o `/board`.
+
+## GitHub Copilot
+
+### 4. Skill do Copilot CLI
+
+Copie `board/copilot` para `~/.copilot/skills/board` (ou rode `/skills reload` se o seu Copilot CLI tiver o comando). Peça "abra o board". Ela lê `~/.copilot/session-state`. O consumo aparece em AIU, a unidade do Copilot.
+
+### 5. Extensão do VS Code (botões na barra de status)
+
+Adiciona "Terraform Builder", "Board" (verde) e "Details" (laranja), e abre o painel dentro do VS Code com atualização a cada 5 segundos.
+
+1. Copie a pasta `board/vscode/terraform-board` para `~/.vscode/extensions/local.terraform-board-0.1.0` (no Windows: `%USERPROFILE%\.vscode\extensions\`).
+2. Reinicie o VS Code (ou "Developer: Reload Window").
+3. Se o Python não for o comando `python`, ajuste a configuração `terraformBoard.python`.
+4. Comandos também na paleta: "Terraform Builder: Abrir Board" e "Terraform Builder: Abrir Details (agentes)".
+
+Para desinstalar, apague a pasta da extensão e reinicie.
