@@ -97,11 +97,52 @@ Copie `board/copilot` para `~/.copilot/skills/board` (ou rode `/skills reload` s
 
 ### 5. Extensão do VS Code (botões na barra de status)
 
-Adiciona "Terraform Builder", "Board" (verde) e "Details" (laranja), e abre o painel dentro do VS Code com atualização a cada 5 segundos.
+A extensão adiciona três itens na barra de status, na parte de baixo do VS Code: **Terraform Builder** (roxo), **Board** (verde) e **Details** (laranja). "Board" abre o painel completo dentro do VS Code e "Details" abre direto na tela Agentes. O painel atualiza sozinho a cada 5 segundos, sem perder filtros nem cards abertos.
 
-1. Copie a pasta `board/vscode/terraform-board` para `~/.vscode/extensions/local.terraform-board-0.1.0` (no Windows: `%USERPROFILE%\.vscode\extensions\`).
-2. Reinicie o VS Code (ou "Developer: Reload Window").
-3. Se o Python não for o comando `python`, ajuste a configuração `terraformBoard.python`.
-4. Comandos também na paleta: "Terraform Builder: Abrir Board" e "Terraform Builder: Abrir Details (agentes)".
+Ela lê as sessões do **GitHub Copilot CLI** (`~/.copilot/session-state`), não as do Claude Code, e mostra o consumo em AIU, a unidade do Copilot.
 
-Para desinstalar, apague a pasta da extensão e reinicie.
+**Requisitos**
+
+- VS Code 1.80 ou mais novo.
+- Python 3 no PATH (comando `python`). Sem pacotes extras.
+- Para o painel ter dados: a skill Terraform Builder instalada no Copilot e usada em pelo menos uma sessão. Sem isso o painel abre vazio.
+
+**Instalar (Windows, PowerShell)**
+
+1. Baixe o repositório, se ainda não tiver:
+   ```powershell
+   git clone https://github.com/Ch1c4n0/terraform-builder.git "$env:USERPROFILE\src\terraform-builder"
+   ```
+2. Copie a pasta da extensão para a pasta de extensões do VS Code, com este nome exato:
+   ```powershell
+   Copy-Item -Recurse -Force "$env:USERPROFILE\src\terraform-builder\board\vscode\terraform-board" "$env:USERPROFILE\.vscode\extensions\local.terraform-board-0.1.0"
+   ```
+   Se a pasta de destino já existir, apague-a antes (`Remove-Item -Recurse -Force`). Do contrário o `Copy-Item` cria uma pasta `terraform-board` dentro dela e a extensão não carrega.
+3. Feche **todas** as janelas do VS Code e abra de novo (ou rode "Developer: Reload Window" em cada janela aberta).
+
+No macOS e no Linux, copie `board/vscode/terraform-board` para `~/.vscode/extensions/local.terraform-board-0.1.0` com `cp -r` e reinicie o VS Code.
+
+**Conferir que funcionou**
+
+1. Aperte `Ctrl+Shift+P` e digite "Terraform Builder". Devem aparecer "Terraform Builder: Abrir Board" e "Terraform Builder: Abrir Details (agentes)". Se aparecerem, a extensão está ativa.
+2. Olhe a barra de status. Se os itens não estiverem visíveis, clique com o botão direito na barra e marque "Terraform Builder", "Board" e "Details": itens ficam escondidos quando a barra está cheia ou quando foram desmarcados.
+3. Em `Ctrl+Shift+X`, busque `@installed local`: "Terraform Builder Board" deve estar habilitada.
+
+**Configuração**
+
+- `terraformBoard.python`: executável do Python usado para gerar o painel (padrão `python`). Mude para `py` ou para o caminho completo se o comando `python` não existir.
+
+**Problemas comuns**
+
+- **Nada aparece depois de copiar:** havia uma janela do VS Code aberta antes da cópia. Feche todas e abra de novo.
+- **Os comandos existem, mas a barra não mostra os itens:** clique com o botão direito na barra de status e ative os três itens.
+- **"Terraform Builder Board: ..." em vermelho ao clicar:** o Python não foi encontrado ou falhou. Ajuste `terraformBoard.python` e teste no terminal: `python "%USERPROFILE%\.vscode\extensions\local.terraform-board-0.1.0\scripts\board_copilot.py" --json`.
+- **O painel abre vazio:** não há sessão do Copilot CLI com a skill Terraform Builder carregada. Instale a skill no Copilot (README do repositório, seção "GitHub Copilot") e use-a numa sessão.
+- **O erro "Failed to parse package.json" nos logs do VS Code:** a cópia foi interrompida e o arquivo ficou vazio. Apague a pasta da extensão e copie de novo.
+- **O chat do Copilot diz que o contexto não cabe:** isso vem do modelo escolhido, não da extensão. Troque para um modelo de janela maior ou desligue servidores MCP. Os botões da extensão não usam o chat.
+
+**Atualizar:** apague a pasta `local.terraform-board-0.1.0`, copie a versão nova e reinicie o VS Code.
+
+**Desinstalar:** apague a pasta `local.terraform-board-0.1.0` e reinicie o VS Code.
+
+**Limites:** a extensão lê só as sessões do Copilot CLI, não as do chat do VS Code. Os nomes das ferramentas de skill e subagente do Copilot que ela procura (`skill`, `task`, `runSubagent`) são suposições e ainda não foram vistos em sessões reais. "Trabalhando" é inferido da atividade recente, pois o Copilot não expõe um sinal oficial.
