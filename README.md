@@ -146,6 +146,81 @@ claude mcp list
 
 **Requirements:** Python 3.9+. For validation, Terraform (or OpenTofu), TFLint and Trivy installed, **or** just Docker running.
 
+## GitHub Copilot
+
+The skill follows the open [Agent Skills](https://agentskills.io) standard, so it also works in GitHub Copilot: agent mode in VS Code, Visual Studio and JetBrains, the Copilot CLI and the Copilot cloud agent. Instructions, references and validation scripts work the same way. The specialist agents depend on subagents: where Copilot can't open them, the skill plays each role in sequence and says the review wasn't independent.
+
+First, download the repository (macOS, Linux or Git Bash):
+
+```bash
+git clone --depth 1 https://github.com/Ch1c4n0/terraform-builder.git /tmp/terraform-builder
+```
+
+On Windows (PowerShell), clone to `$env:TEMP\terraform-builder` and use `Copy-Item -Recurse` in the steps below, as in Option 2 above.
+
+### Copilot in VS Code (agent mode)
+
+**Only in one project** (recommended, shared with your team through Git). From the project's root folder:
+
+```bash
+mkdir -p .github/skills
+cp -r /tmp/terraform-builder/skills/terraform-builder .github/skills/
+```
+
+**In all your projects:** copy the folder into your personal skills folder, `~/.copilot/skills`:
+
+```bash
+mkdir -p ~/.copilot/skills
+cp -r /tmp/terraform-builder/skills/terraform-builder ~/.copilot/skills/
+```
+
+**Check:** open a new chat in agent mode and type `/`: `terraform-builder` should be listed. You can also manage skills in **Chat: Open Customizations > Skills**.
+
+**Terraform MCP Server in VS Code:** create `.vscode/mcp.json` in the project (or run **MCP: Open User Configuration** to use it everywhere):
+
+```json
+{
+  "servers": {
+    "terraform": {
+      "type": "stdio",
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "hashicorp/terraform-mcp-server"]
+    }
+  }
+}
+```
+
+Then start the server from the MCP view or from the `mcp.json` file itself, with Docker running.
+
+### GitHub Copilot CLI
+
+**In all your projects:**
+
+```bash
+mkdir -p ~/.copilot/skills
+cp -r /tmp/terraform-builder/skills/terraform-builder ~/.copilot/skills/
+```
+
+**Only in one project:** use `.github/skills/` in the repository, the same as in VS Code.
+
+**Check, inside `copilot`:**
+
+```text
+/skills reload
+/skills list
+/skills info terraform-builder
+```
+
+**Terraform MCP Server in the Copilot CLI** (saved in `~/.copilot/mcp-config.json`):
+
+```bash
+copilot mcp add terraform -- docker run -i --rm hashicorp/terraform-mcp-server
+```
+
+To use HCP Terraform or the remote server, run `/mcp add` inside `copilot` and fill in the form with the same values as options B or C above (token in an environment variable or header, never in a shared file).
+
+> If you also use Claude Code, the Copilot CLI also reads `.claude/skills/` in a project, so a project skill installed there works in both.
+
 ## Usage examples
 
 You don't need to call the skill by name. Just ask in plain language:
