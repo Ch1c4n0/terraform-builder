@@ -252,6 +252,12 @@ To use HCP Terraform or the remote server, run `/mcp add` inside `copilot` and f
 
 > If you also use Claude Code, the Copilot CLI also reads `.claude/skills/` in a project, so a project skill installed there works in both.
 
+## Board (usage dashboard)
+
+`skills/board` ships with the plugin: run `/board` in Claude Code and a local page opens with tokens, cost, threads, plan/apply/validate, telemetry of the 13 specialist agents and the final report of each project. It only counts sessions where this skill was used. Everything runs locally (Python 3, no packages).
+
+Optional extras live in `board/`: terminal buttons for Claude Code (`board/mod`), a VS Code status bar extension (`board/vscode`) and a GitHub Copilot CLI skill (`board/copilot`, usage shown in AIU). Install steps are in [skills/board/README.md](skills/board/README.md).
+
 ## Usage examples
 
 You don't need to call the skill by name. Just ask in plain language:
