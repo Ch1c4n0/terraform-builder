@@ -383,7 +383,7 @@ Plain Python, no external libraries.
 |---|---|---|
 | `validate.py` | Validates without creating resources or using cloud credentials; `--only trivy` rechecks a single step; lists any silenced alerts | `python3 scripts/validate.py my-project` |
 | `scaffold.py` | Creates the module and environment folders; never overwrites | `python3 scripts/scaffold.py shop --provider aws --region sa-east-1 --envs dev,prd --files vpc,rds` |
-| `organize.py` | Splits a large `main.tf` into one file per resource (`main.tf` keeps only the provider); previews first and keeps a backup | `python3 scripts/organize.py my-project --write` |
+| `organize.py` | Splits a large `main.tf` into one file per resource (`main.tf` keeps only `terraform` and the provider); previews first and keeps a backup | `python3 scripts/organize.py my-project --write` |
 | `check_structure.py` | Finds environments sharing the same state, version differences, providers inside modules | `python3 scripts/check_structure.py my-project` |
 | `registry.py` | Latest versions and docs from the Terraform Registry | `python3 scripts/registry.py docs aws s3_bucket` |
 | `hcl_blocks.py` | Reads `.tf` block structure; shared by the other scripts | — |
@@ -400,11 +400,11 @@ shop/
 │   ├── vpc.tf
 │   └── rds.tf
 └── environments/
-    ├── dev/            main.tf (provider only) + app.tf (module call with dev values)
+    ├── dev/            main.tf (terraform + provider only) + app.tf (module call with dev values)
     └── prd/            the same files, with prd values and its own state
 ```
 
-The rule is always the same: **`main.tf` holds only the provider configuration**; each resource goes in the file of its service (`s3.tf`, `rds.tf`), even in a small request, and each module call in `<module>.tf`. `check_structure.py` warns when a resource ends up in `main.tf`.
+The rule is always the same: **`main.tf` is always the provider** (the `terraform` version block plus the `provider` block, no `terraform.tf` or `providers.tf`); each resource goes in the file of its service (`s3.tf`, `rds.tf`), even in a small request, and each module call in `<module>.tf`. `check_structure.py` warns when a resource ends up in `main.tf`.
 
 ## Hooks
 

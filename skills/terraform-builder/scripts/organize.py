@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Separa os blocos de uma pasta Terraform em um arquivo por recurso (s3.tf, rds.tf, vpc.tf...).
 
-O main.tf fica so com a configuracao do provider; cada chamada de modulo vai para <nome-do-modulo>.tf.
+O main.tf fica so com o bloco terraform (versoes) e a configuracao do provider
+(sem provider, como num modulo, o bloco terraform fica em terraform.tf); cada chamada de modulo vai para <nome-do-modulo>.tf.
 
 Uso: python3 organize.py PASTA [PASTA...] [--by service|area] [--write]
 
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from hcl_blocks import HclError, parse, read, tf_files
 
-FIXED = {"terraform": "terraform", "provider": "main", "variable": "variables",
+FIXED = {"terraform": "main", "provider": "main", "variable": "variables",
          "output": "outputs", "locals": "locals", "check": "checks",
          "moved": "moved", "removed": "moved", "import": "imports"}
 
@@ -142,6 +143,8 @@ def plan(folder, by):
         old[path.name] = text
         for item in items:
             new.setdefault(target(item, by), []).append(item)
+    if "main.tf" in new and not any(item.name == "provider" for item in new["main.tf"]):
+        new["terraform.tf"] = new.pop("main.tf")  # modulo: versoes, sem configurar provider
     for name in ("variables.tf", "outputs.tf"):
         new.get(name, []).sort(key=lambda item: item.labels)
     result = {name: "\n\n".join(item.chunk.strip("\n").rstrip() for item in items) + "\n"

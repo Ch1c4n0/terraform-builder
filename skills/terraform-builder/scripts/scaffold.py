@@ -53,8 +53,8 @@ def build(opts, terraform, version):
     files = {}
     resources = {f"{name}.tf": f"# Recursos de {name}.\n" for name in opts.files}
     if len(opts.envs) == 1:
-        files["terraform.tf"] = terraform_block(opts.provider, terraform, version, "~>")
-        files["main.tf"] = provider_block(opts.provider, opts.region, opts.envs[0])
+        files["main.tf"] = (terraform_block(opts.provider, terraform, version, "~>") + "\n"
+                            + provider_block(opts.provider, opts.region, opts.envs[0]))
         files.update(resources)
         return files
     module = f"modules/{opts.name}"
@@ -64,8 +64,8 @@ def build(opts, terraform, version):
     files.update({f"{module}/{name}": text for name, text in resources.items()})
     for env in opts.envs:
         folder = f"environments/{env}"
-        files[f"{folder}/terraform.tf"] = terraform_block(opts.provider, terraform, version, "~>")
-        files[f"{folder}/main.tf"] = provider_block(opts.provider, opts.region, env)
+        files[f"{folder}/main.tf"] = (terraform_block(opts.provider, terraform, version, "~>") + "\n"
+                                      + provider_block(opts.provider, opts.region, env))
         files[f"{folder}/{opts.name}.tf"] = (f'module "{opts.name}" {{\n  source = "../../{module}"\n\n'
                                       f'  environment = "{env}"\n}}\n')
     return files

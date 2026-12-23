@@ -19,10 +19,10 @@ Enxuto não é compactado: expressão aninhada difícil de ler é pior que três
 
 | Arquivo | Conteúdo |
 |---|---|
-| `terraform.tf` | `required_version`, `required_providers` |
+| `terraform.tf` | só em módulo reutilizável: `required_version`, `required_providers` |
 | `backend.tf` | onde fica o state, se for remoto |
 | `vpc.tf`, `s3.tf`, `rds.tf`... | um por recurso principal, com o que o configura. Vale também num pedido pequeno |
-| `main.tf` | **só** a configuração dos providers (só no projeto raiz; módulo reutilizável não tem `main.tf`) |
+| `main.tf` | **só** o provider: bloco `terraform` (`required_version`, `required_providers`) e `provider` (só no projeto raiz; módulo reutilizável não tem `main.tf`) |
 | `app.tf`... | chamada de módulo, um arquivo por módulo, com o nome dele |
 | `variables.tf`, `outputs.tf` | em ordem alfabética, só se houver conteúdo |
 
