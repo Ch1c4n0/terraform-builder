@@ -272,6 +272,24 @@ Then run `/reload-plugins` (or restart) and open a new chat. **▣ Board** opens
 
 **Buttons don't show?** The mod needs Python 3 in the PATH (`python`) and the `terraform-builder` plugin installed. Check with `claude plugin list`. If Claude asks "Turn on the mods Claude writes in this session?", accept. Otherwise use `/board`. For a manual install from a clone, see [skills/board/README.md](skills/board/README.md).
 
+### Calling an agent by name
+
+Two ways to start, both from the plugin:
+
+| You type | What happens |
+|---|---|
+| `/terraform-builder:terraform-builder <request>` | The skill decides alone: small request, no agent; larger, 2 to 4 specialists, then the reviewers. |
+| `/terraform-builder:aws <request>` | Forces the `aws` specialist as a subagent, even on a small request. |
+
+There is one command per agent, with the same name as its file in `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `banco-de-dados`, `infraestrutura`, `devops`, `desenvolvimento`, `pesquisador`, and the reviewers `revisor-seguranca`, `revisor-simplicidade`, `revisor-arquitetura`, `revisor-ciclo-de-vida` and `desafiante-de-plano`. Type `/terraform-builder:` to see the list.
+
+```
+/terraform-builder:azure API in a container with private PostgreSQL, folder: api
+/terraform-builder:revisor-seguranca review the folder prod
+```
+
+The commands live in `commands/` and only ask the skill to call that agent, so the skill's rules still apply (validation, one author, the "Agents" line in the delivery). A shorter `/terraform-builder` alone is not documented by Claude Code; try it, and if it is not listed, use the full name.
+
 ## Usage examples
 
 You don't need to call the skill by name. Just ask in plain language:
