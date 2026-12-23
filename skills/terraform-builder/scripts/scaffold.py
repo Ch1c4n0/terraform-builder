@@ -22,7 +22,7 @@ REGION = re.compile(r"[a-z0-9-]+")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 LOCAL_NAME = {"azure": "azurerm", "gcp": "google"}
 NEEDS_REGION = ("aws", "gcp", "oci")
-RESERVED = {"terraform", "providers", "main", "variables", "outputs", "backend", "override"}
+RESERVED = {"terraform", "providers", "main", "geral", "variables", "outputs", "backend", "override"}
 
 
 def provider_block(provider, region, env):
@@ -54,7 +54,7 @@ def build(opts, terraform, version):
     resources = {f"{name}.tf": f"# Recursos de {name}.\n" for name in opts.files}
     if len(opts.envs) == 1:
         files["terraform.tf"] = terraform_block(opts.provider, terraform, version, "~>")
-        files["providers.tf"] = provider_block(opts.provider, opts.region, opts.envs[0])
+        files["main.tf"] = provider_block(opts.provider, opts.region, opts.envs[0])
         files.update(resources)
         return files
     module = f"modules/{opts.name}"
@@ -65,8 +65,8 @@ def build(opts, terraform, version):
     for env in opts.envs:
         folder = f"environments/{env}"
         files[f"{folder}/terraform.tf"] = terraform_block(opts.provider, terraform, version, "~>")
-        files[f"{folder}/providers.tf"] = provider_block(opts.provider, opts.region, env)
-        files[f"{folder}/main.tf"] = (f'module "{opts.name}" {{\n  source = "../../{module}"\n\n'
+        files[f"{folder}/main.tf"] = provider_block(opts.provider, opts.region, env)
+        files[f"{folder}/{opts.name}.tf"] = (f'module "{opts.name}" {{\n  source = "../../{module}"\n\n'
                                       f'  environment = "{env}"\n}}\n')
     return files
 
@@ -89,6 +89,8 @@ def main():
             parser.error(f"nome invalido: {name!r} (use letras minusculas, numeros, - e _)")
     if not opts.envs:
         parser.error("informe ao menos um ambiente em --envs")
+    if opts.name in RESERVED:
+        parser.error(f"nome reservado em --name: {opts.name}")
     if reserved := RESERVED & set(opts.files):
         parser.error(f"nome reservado em --files: {', '.join(sorted(reserved))}")
     if opts.provider in NEEDS_REGION and not opts.region:

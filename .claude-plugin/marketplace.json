@@ -10,6 +10,11 @@
       "name": "terraform-builder",
       "source": "./",
       "description": "Lean, secure and validated Terraform with specialist agents (AWS, Azure, GCP, OCI, Docker) and Well-Architected guidance"
+    },
+    {
+      "name": "board-buttons",
+      "source": "./board/mod/board-buttons",
+      "description": "Board and Details buttons above the Claude Code prompt (terminal and VS Code)"
     }
   ]
 }

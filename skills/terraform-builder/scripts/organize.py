@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Separa os blocos de uma pasta Terraform em um arquivo por recurso (s3.tf, rds.tf, vpc.tf...).
 
+O main.tf fica so com a configuracao do provider; cada chamada de modulo vai para <nome-do-modulo>.tf.
+
 Uso: python3 organize.py PASTA [PASTA...] [--by service|area] [--write]
 
 Sem --write, so mostra o que faria. O Terraform le todos os .tf da pasta como um so, entao
@@ -15,8 +17,8 @@ from pathlib import Path
 
 from hcl_blocks import HclError, parse, read, tf_files
 
-FIXED = {"terraform": "terraform", "provider": "providers", "variable": "variables",
-         "output": "outputs", "locals": "locals", "module": "main", "check": "checks",
+FIXED = {"terraform": "terraform", "provider": "main", "variable": "variables",
+         "output": "outputs", "locals": "locals", "check": "checks",
          "moved": "moved", "removed": "moved", "import": "imports"}
 
 # (servico, area): prefixos do tipo do recurso. Vale o prefixo mais longo.
@@ -85,10 +87,11 @@ GROUPS = {
                                   "oci_monitoring oci_logging",
     ("sns", "messaging"): "aws_sns",
     ("sqs", "messaging"): "aws_sqs",
-    ("main", "main"): "aws_caller_identity aws_region aws_availability_zones aws_partition "
+    ("geral", "geral"): "aws_caller_identity aws_region aws_availability_zones aws_partition "
                       "azurerm_resource_group azurerm_client_config azurerm_subscription "
                       "google_project_service google_client_config",
 }
+RESERVED_FILES = set(FIXED.values()) | {"geral"}
 PREFIXES = sorted(((prefix, names) for names, prefixes in GROUPS.items() for prefix in prefixes.split()),
                   key=lambda pair: -len(pair[0]))
 HELPERS = ("random", "null", "time", "terraform", "local", "archive", "tls", "http", "external")
@@ -101,16 +104,19 @@ def classify(resource_type):
             return names
     provider, _, rest = resource_type.partition("_")
     if provider in HELPERS or not rest:
-        return "main", "main"
-    return rest.split("_")[0], "main"
+        return "geral", "geral"
+    return rest.split("_")[0], "geral"
 
 
 def target(item, by):
     if item.name in FIXED:
         return FIXED[item.name] + ".tf"
+    if item.name == "module" and item.labels:
+        label = item.labels[0]
+        return (f"modulo_{label}" if label in RESERVED_FILES else label) + ".tf"
     if item.name in ("resource", "data", "ephemeral", "action") and item.labels:
         return classify(item.labels[0])[0 if by == "service" else 1] + ".tf"
-    return "main.tf"
+    return "geral.tf"
 
 
 def signature(texts):

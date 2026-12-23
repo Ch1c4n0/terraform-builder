@@ -7,6 +7,7 @@ Leia todos os `.tf` e `.tfvars` e depois `../references/seguranca.md`. Foque no 
 - Segredo que chega ao state, a output ou a `user_data`.
 - Mudança que apaga ou recria dados: renomeação sem `moved`, `count` sobre lista, argumento que força recriação.
 - Alertas silenciados sem motivo válido.
+- Cadeia de suprimentos: módulo de terceiro sem versão fixada (`ref` ou `version`), `source` com `latest` ou branch móvel, provider fora de `hashicorp/` ou do namespace oficial sem motivo, `.terraform.lock.hcl` ausente ou fora do controle de versão, `terraform_remote_state` que expõe o state inteiro.
 
 Cada achado precisa de um cenário concreto de falha. "Poderia ser mais seguro" não é achado.
 

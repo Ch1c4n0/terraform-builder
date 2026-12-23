@@ -39,7 +39,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:right
 <main id=main></main>
 <script>
 const PC=['#7c83ff','#34d399','#fb923c','#f472b6','#2dd4bf','#facc15','#a78bfa','#60a5fa'];
-const AC=['#7c83ff','#34d399','#fb923c','#f472b6','#2dd4bf','#facc15','#a78bfa','#60a5fa','#f87171','#4ade80','#38bdf8','#e879f9','#fbbf24'];
+const AC=['#7c83ff','#34d399','#fb923c','#f472b6','#2dd4bf','#facc15','#a78bfa','#60a5fa','#f87171','#4ade80','#38bdf8','#e879f9','#fbbf24','#a3e635','#d4a373'];
 const PH={validate:'#7c83ff',plan:'#34d399',apply:'#fb923c'};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f=n=>n<1e3?Math.round(n):n<1e6?(n/1e3).toFixed(1)+'k':(n/1e6).toFixed(1)+'M';
@@ -93,7 +93,7 @@ const bars=(k,items,key)=>{const v=items.filter(p=>!hid[k].has(p.name)),m=Math.m
 
 function views(){
  const P=Object.entries(D.projects).map(([name,v],k)=>({name,...v,color:PC[k%8]})).sort((a,b)=>b.tokens-a.tokens).map((p,k)=>({...p,color:PC[k%8]}));
- const A=Object.entries(D.agents).map(([name,v],k)=>({name,...v,color:AC[k%13]})).sort((a,b)=>a.name.localeCompare(b.name)).map((a,k)=>({...a,color:AC[k%13]}));
+ const A=Object.entries(D.agents).map(([name,v],k)=>({name,...v,color:AC[k%AC.length]})).sort((a,b)=>a.name.localeCompare(b.name)).map((a,k)=>({...a,color:AC[k%AC.length]}));
  return {P,A}}
 
 function dashboard(P,A){

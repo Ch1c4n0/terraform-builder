@@ -1,6 +1,6 @@
 # Board · Terraform Builder
 
-Painel local de uso da skill **Terraform Builder**: tokens, custo, threads, plan/apply/validate, telemetria dos 13 agentes especialistas e as conclusões finais de cada projeto.
+Painel local de uso da skill **Terraform Builder**: tokens, custo, threads, plan/apply/validate, telemetria dos 15 agentes e as conclusões finais de cada projeto.
 
 ## Como abrir
 
@@ -36,6 +36,8 @@ Peça pelo nome, ou descreva o pedido que a skill escolhe de 2 a 4 especialistas
 | **revisor-seguranca** | Antes de aplicar: segredos, acesso público, criptografia, permissões | `Terraform Builder, agente revisor-seguranca: revise a pasta atual e liste só o que é risco real.` |
 | **revisor-simplicidade** | O código ficou grande: recursos, variáveis ou módulos a mais | `Terraform Builder, agente revisor-simplicidade: o que dá para remover ou juntar sem mudar o resultado?` |
 | **revisor-arquitetura** | Produção na AWS, Azure ou GCP: confere contra o Well-Architected da nuvem | `Terraform Builder, agente revisor-arquitetura: confira este código contra o Well-Architected da Azure.` |
+| **revisor-ciclo-de-vida** | Já existe state ou o plan mostra destroy/replace: o que será apagado ou recriado | `Terraform Builder, agente revisor-ciclo-de-vida: o que este plan vai destruir ou recriar?` |
+| **desafiante-de-plano** | Você tem a saída do plan e quer conferir contra o pedido, sem viés do autor | `Terraform Builder, agente desafiante-de-plano: este plan faz só o que pedi?` |
 
 Os dois primeiros revisores rodam juntos; em produção inclua o de arquitetura.
 

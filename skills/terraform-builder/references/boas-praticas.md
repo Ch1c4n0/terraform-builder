@@ -21,9 +21,9 @@ Enxuto não é compactado: expressão aninhada difícil de ler é pior que três
 |---|---|
 | `terraform.tf` | `required_version`, `required_providers` |
 | `backend.tf` | onde fica o state, se for remoto |
-| `providers.tf` | configuração dos providers (só no projeto raiz, nunca em módulo reutilizável) |
-| `vpc.tf`, `s3.tf`, `rds.tf`... | um por recurso principal, com o que o configura |
-| `main.tf` | chamadas de módulo, ou tudo num exemplo mínimo |
+| `vpc.tf`, `s3.tf`, `rds.tf`... | um por recurso principal, com o que o configura. Vale também num pedido pequeno |
+| `main.tf` | **só** a configuração dos providers (só no projeto raiz; módulo reutilizável não tem `main.tf`) |
+| `app.tf`... | chamada de módulo, um arquivo por módulo, com o nome dele |
 | `variables.tf`, `outputs.tf` | em ordem alfabética, só se houver conteúdo |
 
 Pastas por ambiente e os scripts que criam essa estrutura estão em `organizacao.md`. O `.gitignore` sai de `assets/gitignore`; o `.terraform.lock.hcl` **deve** ir para o Git.

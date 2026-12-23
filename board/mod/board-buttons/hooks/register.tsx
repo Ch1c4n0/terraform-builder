@@ -7,7 +7,7 @@ const open = atom({ plugin: 'board-buttons', key: 'open' } as const, false)
 const data = atom({ plugin: 'board-buttons', key: 'data' } as const, null)
 
 // Same palette and alphabetical order as the board page, so each agent keeps its color.
-const COLORS = ['#7c83ff', '#34d399', '#fb923c', '#f472b6', '#2dd4bf', '#facc15', '#a78bfa', '#60a5fa', '#f87171', '#4ade80', '#38bdf8', '#e879f9', '#fbbf24']
+const COLORS = ['#7c83ff', '#34d399', '#fb923c', '#f472b6', '#2dd4bf', '#facc15', '#a78bfa', '#60a5fa', '#f87171', '#4ade80', '#38bdf8', '#e879f9', '#fbbf24', '#a3e635', '#d4a373']
 
 const fmt = (n: number) => (n < 1e3 ? `${n}` : n < 1e6 ? `${(n / 1e3).toFixed(1)}k` : `${(n / 1e6).toFixed(1)}M`)
 

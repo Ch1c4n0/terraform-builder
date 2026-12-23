@@ -22,8 +22,8 @@ projeto/
     ├── dev/
     │   ├── terraform.tf      versões
     │   ├── backend.tf        onde fica o state deste ambiente
-    │   ├── providers.tf      região, tags
-    │   └── main.tf           chama o módulo com os valores de dev
+    │   ├── main.tf           só a configuração do provider: região, tags
+    │   └── app.tf            chama o módulo com os valores de dev
     └── prd/                  os mesmos arquivos, com os valores de prd
 ```
 
@@ -33,12 +33,13 @@ Evite `dev.tf` e `prd.tf` na mesma pasta: o Terraform junta tudo num state só. 
 
 ## Regras
 
-- Os valores de cada ambiente vão direto na chamada do módulo, em `environments/<ambiente>/main.tf`. Crie variável e `.tfvars` no ambiente só se o valor vier de fora (pipeline, por exemplo).
+- Os valores de cada ambiente vão direto na chamada do módulo, em `environments/<ambiente>/<nome-do-módulo>.tf`. Crie variável e `.tfvars` no ambiente só se o valor vier de fora (pipeline, por exemplo).
 - Diferença entre ambientes é **valor** (`instance_class`, `multi_az`), não código. Evite `var.environment == "prd" ? ... : ...` espalhado: receba a opção pronta.
 - Recurso direto em `environments/` só se existir de verdade em um único ambiente.
 - Produção em conta, assinatura ou projeto separado, quando possível.
 - Nome de arquivo pelo serviço: `vpc.tf`, `s3.tf`, `rds.tf`. Em projeto grande, ou se o time já usa, por área: `network.tf`, `storage.tf`, `database.tf`. Não misture os dois.
-- Não crie um arquivo por bloco. O bucket e o que o configura (versionamento, bloqueio público) ficam juntos em `s3.tf`.
+- `main.tf` é **sempre** a configuração do provider, e só isso. Recurso, dado e chamada de módulo ficam em arquivo próprio. Módulo reutilizável não configura provider, então não tem `main.tf`.
+- Todo recurso vai para o arquivo do seu serviço, mesmo em pedido pequeno. Não crie um arquivo por bloco. O bucket e o que o configura (versionamento, bloqueio público) ficam juntos em `s3.tf`.
 
 ## State separado
 
@@ -64,7 +65,7 @@ python3 scripts/scaffold.py PASTA --provider aws --region sa-east-1 --envs dev,p
 ```
 Providers: `aws`, `azure`, `gcp`, `oci`, `docker`. Um ambiente só em `--envs` gera a pasta única. Busca as versões no Registry; sem acesso, informe `--provider-version` e `--terraform-version`. Se a pessoa tem um Terraform instalado mais antigo, informe a versão dela. Nunca altera arquivo existente: rode de novo para acrescentar `hml`. Os arquivos de recurso nascem só com um comentário: preencha todos e apague os que sobrarem.
 
-**Separar um `main.tf` grande por recurso:**
+**Separar um `main.tf` grande por recurso** (o `main.tf` fica só com o provider e cada chamada de módulo vai para `<módulo>.tf`):
 ```bash
 python3 scripts/organize.py PASTA            # mostra o que faria
 python3 scripts/organize.py PASTA --write    # grava, com cópia dos originais

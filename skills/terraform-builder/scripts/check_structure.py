@@ -55,6 +55,8 @@ def check_folder(root, folder, report):
         name = path.relative_to(root)
         if not own:
             report("AVISO", f"{name}: sem nenhum bloco; preencha ou apague")
+        if path.name == "main.tf" and any(item.name in ("resource", "data", "module") for item in own):
+            report("AVISO", f"{name}: main.tf e so da configuracao do provider; separe com organize.py")
         kinds = {target(item, "service") for item in own if item.name in ("resource", "data")}
         if text.count("\n") > LONG_FILE and len(kinds) > 1:
             report("AVISO", f"{name}: mais de {LONG_FILE} linhas e varios servicos; separe com organize.py")

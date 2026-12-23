@@ -41,12 +41,13 @@ Leia `references/mcp.md` e confirme versão do provider e argumentos de cada rec
 Defina a estrutura antes de escrever:
 - **Projeto novo com dois ou mais ambientes**, ou com vários recursos: crie com `scripts/scaffold.py`.
 - **Um `main.tf` grande que já existe**: separe com `scripts/organize.py`.
+- **Qualquer projeto novo, até um bucket só**: `main.tf` é só a configuração do provider; cada recurso vai para o arquivo do seu serviço (`s3.tf`, `rds.tf`) e cada chamada de módulo para `<módulo>.tf`. Pedido pequeno não é motivo para pôr tudo num arquivo.
 - **Projeto com organização própria**: siga a dele.
 
 Os comandos, a estrutura e o motivo de cada regra estão em `references/organizacao.md`. Se a pessoa não falou em ambientes, use uma pasta só e ofereça dev/prd na entrega.
 
 ### 5. Escrever
-Leia `references/boas-praticas.md`. Para recursos com rede, dados, IAM ou segredos, leia também `references/seguranca.md`. Para produção na AWS, Azure ou GCP, leia `references/well-architected.md`: ele diz quanto de cada pilar aplicar sem inflar o projeto.
+Um arquivo por recurso, nomeado pelo serviço; `main.tf` só com o provider. Leia `references/boas-praticas.md`. Para recursos com rede, dados, IAM ou segredos, leia também `references/seguranca.md`. Para produção na AWS, Azure ou GCP, leia `references/well-architected.md`: ele diz quanto de cada pilar aplicar sem inflar o projeto.
 
 ### 6. Validar
 ```bash
@@ -98,6 +99,8 @@ Em pedido pequeno, não abra agente: leia você mesmo o arquivo da nuvem. Os pon
 ### Revisores (depois que a validação passar)
 
 `revisor-seguranca.md` e `revisor-simplicidade.md`, juntos. Em produção na AWS, Azure ou GCP, inclua `revisor-arquitetura.md`, que confere o código contra o Well-Architected da nuvem.
+
+Só quando o código mexe em algo que já existe (state, `moved`, banco, recriação) ou o `plan` mostra `destroy` ou `replace`, inclua `revisor-ciclo-de-vida.md`. Se houver `plan` para passar, abra também `desafiante-de-plano.md` com o pedido e só a saída do plan, sem o seu raciocínio. Os dois não entram em projeto novo e pequeno.
 
 ### Como chamar
 

@@ -254,9 +254,23 @@ To use HCP Terraform or the remote server, run `/mcp add` inside `copilot` and f
 
 ## Board (usage dashboard)
 
-`skills/board` ships with the plugin: run `/board` in Claude Code and a local page opens with tokens, cost, threads, plan/apply/validate, telemetry of the 13 specialist agents and the final report of each project. It only counts sessions where this skill was used. Everything runs locally (Python 3, no packages).
+`skills/board` ships with the plugin: run `/board` in Claude Code and a local page opens with tokens, cost, threads, plan/apply/validate, telemetry of the 15 agents and the final report of each project. It only counts sessions where this skill was used. Everything runs locally (Python 3, no packages).
 
 Optional extras live in `board/`: terminal buttons for Claude Code (`board/mod`), a VS Code status bar extension (`board/vscode`) and a GitHub Copilot CLI skill (`board/copilot`, usage shown in AIU). Install steps are in [skills/board/README.md](skills/board/README.md).
+
+### Show the buttons in Claude Code chats
+
+The buttons **Terraform Builder**, **▣ Board** and **▸ Details** appear above the prompt in the Claude Code terminal and in the Claude Code panel in VS Code. They come from the `board-buttons` mod, published in the same marketplace as the skill, so two commands install everything (no copying, no environment variables):
+
+```
+/plugin marketplace add Ch1c4n0/terraform-builder
+/plugin install terraform-builder@terraform-builder
+/plugin install board-buttons@terraform-builder
+```
+
+Then run `/reload-plugins` (or restart) and open a new chat. **▣ Board** opens the dashboard in the browser and **▸ Details** shows the agents (the one running is colored and marked "working"). An `off / lite / full / ultra` selector next to them belongs to another plugin (ponytail), not to this mod.
+
+**Buttons don't show?** The mod needs Python 3 in the PATH (`python`) and the `terraform-builder` plugin installed. Check with `claude plugin list`. If Claude asks "Turn on the mods Claude writes in this session?", accept. Otherwise use `/board`. For a manual install from a clone, see [skills/board/README.md](skills/board/README.md).
 
 ## Usage examples
 
@@ -314,33 +328,37 @@ Understand → Choose size → Research → Organize → Write → Validate → 
 > File paths below are relative to `skills/terraform-builder/`.
 Agents are instructions for subagents. Specialists **only advise**: a single author writes the code, which keeps names and style consistent. The skill calls only the ones that matter for the request, because every agent costs tokens and tends to add things.
 
+Each agent's color is the same one the Board shows in **▸ Details** (alphabetical order of the file name).
+
 **Clouds and platforms**
 
 | Agent | File | Role |
 |---|---|---|
-| AWS | `agents/aws.md` | Service choice, provider traps, Well-Architected |
-| Azure | `agents/azure.md` | Service choice, checklist codes (SE, RE, CO), service guides |
-| Google Cloud | `agents/gcp.md` | Service choice, IAM, Cloud SQL, Well-Architected |
-| Oracle Cloud | `agents/oci.md` | Compartments, networking, Autonomous Database |
-| Docker | `agents/docker.md` | Local containers, a cost-free way to learn |
+| ![aws](https://img.shields.io/badge/aws-7c83ff?style=flat-square) AWS | `agents/aws.md` | Service choice, provider traps, Well-Architected |
+| ![azure](https://img.shields.io/badge/azure-34d399?style=flat-square) Azure | `agents/azure.md` | Service choice, checklist codes (SE, RE, CO), service guides |
+| ![gcp](https://img.shields.io/badge/gcp-60a5fa?style=flat-square) Google Cloud | `agents/gcp.md` | Service choice, IAM, Cloud SQL, Well-Architected |
+| ![oci](https://img.shields.io/badge/oci-4ade80?style=flat-square) Oracle Cloud | `agents/oci.md` | Compartments, networking, Autonomous Database |
+| ![docker](https://img.shields.io/badge/docker-a78bfa?style=flat-square) Docker | `agents/docker.md` | Local containers, a cost-free way to learn |
 
 **Areas**
 
 | Agent | File | Role |
 |---|---|---|
-| Database | `agents/banco-de-dados.md` | Protection, backup, passwords, changes without data loss |
-| Infrastructure | `agents/infraestrutura.md` | Network, availability, cost |
-| DevOps | `agents/devops.md` | State, environments, pipelines, OIDC credentials |
-| Development | `agents/desenvolvimento.md` | What the app needs, modules, tests |
-| Researcher | `agents/pesquisador.md` | Providers without a specialist (Cloudflare, Kubernetes...) |
+| ![banco-de-dados](https://img.shields.io/badge/banco--de--dados-fb923c?style=flat-square) Database | `agents/banco-de-dados.md` | Protection, backup, passwords, changes without data loss |
+| ![infraestrutura](https://img.shields.io/badge/infraestrutura-f87171?style=flat-square) Infrastructure | `agents/infraestrutura.md` | Network, availability, cost |
+| ![devops](https://img.shields.io/badge/devops-facc15?style=flat-square) DevOps | `agents/devops.md` | State, environments, pipelines, OIDC credentials |
+| ![desenvolvimento](https://img.shields.io/badge/desenvolvimento-2dd4bf?style=flat-square) Development | `agents/desenvolvimento.md` | What the app needs, modules, tests |
+| ![pesquisador](https://img.shields.io/badge/pesquisador-38bdf8?style=flat-square) Researcher | `agents/pesquisador.md` | Providers without a specialist (Cloudflare, Kubernetes...) |
 
 **Reviewers** (after validation passes)
 
 | Agent | File | Role |
 |---|---|---|
-| Security | `agents/revisor-seguranca.md` | Exposure, secrets in state, data loss |
-| Simplicity | `agents/revisor-simplicidade.md` | What can be removed, and whether the request was met |
-| Architecture | `agents/revisor-arquitetura.md` | Pillar-by-pillar check against Well-Architected (production) |
+| ![revisor-seguranca](https://img.shields.io/badge/revisor--seguranca-a3e635?style=flat-square) Security | `agents/revisor-seguranca.md` | Exposure, secrets in state, data loss |
+| ![revisor-simplicidade](https://img.shields.io/badge/revisor--simplicidade-d4a373?style=flat-square) Simplicity | `agents/revisor-simplicidade.md` | What can be removed, and whether the request was met |
+| ![revisor-arquitetura](https://img.shields.io/badge/revisor--arquitetura-e879f9?style=flat-square) Architecture | `agents/revisor-arquitetura.md` | Pillar-by-pillar check against Well-Architected (production) |
+| ![revisor-ciclo-de-vida](https://img.shields.io/badge/revisor--ciclo--de--vida-fbbf24?style=flat-square) Lifecycle | `agents/revisor-ciclo-de-vida.md` | What the plan will destroy or recreate (only with existing state or `destroy`/`replace`) |
+| ![desafiante-de-plano](https://img.shields.io/badge/desafiante--de--plano-f472b6?style=flat-square) Plan challenger | `agents/desafiante-de-plano.md` | Plan vs request, blind to the author's reasoning (only with a plan) |
 
 ## References
 
@@ -365,7 +383,7 @@ Plain Python, no external libraries.
 |---|---|---|
 | `validate.py` | Validates without creating resources or using cloud credentials; `--only trivy` rechecks a single step; lists any silenced alerts | `python3 scripts/validate.py my-project` |
 | `scaffold.py` | Creates the module and environment folders; never overwrites | `python3 scripts/scaffold.py shop --provider aws --region sa-east-1 --envs dev,prd --files vpc,rds` |
-| `organize.py` | Splits a large `main.tf` into one file per resource; previews first and keeps a backup | `python3 scripts/organize.py my-project --write` |
+| `organize.py` | Splits a large `main.tf` into one file per resource (`main.tf` keeps only the provider); previews first and keeps a backup | `python3 scripts/organize.py my-project --write` |
 | `check_structure.py` | Finds environments sharing the same state, version differences, providers inside modules | `python3 scripts/check_structure.py my-project` |
 | `registry.py` | Latest versions and docs from the Terraform Registry | `python3 scripts/registry.py docs aws s3_bucket` |
 | `hcl_blocks.py` | Reads `.tf` block structure; shared by the other scripts | — |
@@ -382,9 +400,34 @@ shop/
 │   ├── vpc.tf
 │   └── rds.tf
 └── environments/
-    ├── dev/            only dev values and its own state
-    └── prd/            only prd values and its own state
+    ├── dev/            main.tf (provider only) + app.tf (module call with dev values)
+    └── prd/            the same files, with prd values and its own state
 ```
+
+The rule is always the same: **`main.tf` holds only the provider configuration**; each resource goes in the file of its service (`s3.tf`, `rds.tf`), even in a small request, and each module call in `<module>.tf`. `check_structure.py` warns when a resource ends up in `main.tf`.
+
+## Hooks
+
+The plugin ships hooks in `hooks/hooks.json` that run on their own (Python 3, no packages; no Python means they do nothing). They protect the project while Claude works and never block anything unrelated: they act only on Terraform commands, `.tf` files and Terraform projects. Any unexpected error in a hook is ignored.
+
+| Hook | Event | What it does |
+|---|---|---|
+| **Format** | After editing a `.tf` or `.tfvars` | Runs `terraform fmt` (or `tofu fmt`) on the file. Skips if neither is installed. |
+| **Validate** | After editing a `.tf` | Runs `terraform validate` in that folder, only if it was already initialized (`.terraform/` exists), and hands the error back to Claude to fix right away. |
+| **Secret in code** | After editing a `.tf`, `.tfvars` or `.tf.json` | Looks for AWS keys, private keys, GitHub tokens and literal values in `password`, `secret`, `token`, `api_key` fields. Reports the line, never the value. Add `# tf-hooks: ignore` to a line you checked. |
+| **Dangerous command** | Before a Bash command | **Blocks** `destroy`, `apply -destroy`, `apply -auto-approve`, `force-unlock`, `state rm` and `state push`. **Asks you** before `apply`, `import`, `taint`, `untaint`, `state mv` and `workspace delete`. Works with `terraform`, `tofu`, `terraform.exe`, `docker run hashicorp/terraform` and `bash -c "..."`. Text that only mentions a command (`echo`, `git commit -m`) passes. |
+| **Commit guard** | Before `git add` and `git commit` | **Blocks** state (`*.tfstate*`) and `.terraform/`. **Asks** for `*.tfvars` and `.env`. It also looks at what `git add -A`, `git add .` and `commit -a` would include. `.terraform.lock.hcl` and `*.example` files pass. |
+| **Protected files** | Before editing or reading | **Blocks** editing state, `.terraform/` and `.terraform.lock.hcl` (use `terraform init -upgrade`). **Asks** before reading state, `.tfvars` and `.env`, which would put secrets in the context. |
+| **Context** | Session start, resume and after compaction | In a Terraform project, tells Claude the Terraform version, whether Docker exists, which folders have `.tf` and the safety rules. Because it also runs after compaction, the rules are not lost in a long session. |
+| **Block a failed finish** | When Claude stops | If the last `terraform validate` failed, blocks the finish once and asks Claude to fix it or say it was not validated. |
+| **Notify** | When Claude stops | Desktop notification (Windows, macOS with `osascript`, Linux with `notify-send`) in Terraform projects. |
+| **Log agents** | When a subagent ends | Appends the agent, session and time to `~/.claude/terraform-builder/subagents.jsonl`. The Board does not read this file yet. |
+
+**Turn one off:** `/hooks` lists them, or disable the plugin. To run them without the plugin, copy `hooks/` and reference `hooks/run.sh <name>` from your `settings.json`.
+
+**Limits:** the command guard reads the command text. It does not see a command hidden in a script (`./deploy.sh`) or built from variables, so it is a safety net, not a security boundary. For that, use credentials without permission to destroy. Tested on Windows with Git Bash; installed through `/plugin install`, the `sh ${CLAUDE_PLUGIN_ROOT}/hooks/run.sh` call is not yet tested on macOS and Linux.
+
+Test: `python hooks/test_tf_hooks.py` (needs `sh` and `git`).
 
 ## Tests (evals)
 
