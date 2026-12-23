@@ -328,6 +328,8 @@ How to use:        init, plan and apply commands, starting with dev
 
 ## How it works
 
+The skill, agents and scripts are written in English so the plugin works anywhere. It answers in the language of your request: ask in Portuguese, Spanish or any other language and the delivery comes back in it. `README.pt-BR.md` is the Portuguese version of this file.
+
 ```
 Understand → Choose size → Research → Organize → Write → Validate → Review → Deliver
 ```

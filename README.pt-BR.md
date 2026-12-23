@@ -328,6 +328,8 @@ Para usar:         comandos init, plan e apply, começando por dev
 
 ## Como funciona
 
+A skill, os agentes e os scripts são escritos em inglês para o plugin funcionar em qualquer lugar. Ela responde na língua do seu pedido: peça em português e a entrega volta em português. Este arquivo é a versão em português do `README.md`.
+
 ```
 Entender → Escolher o tamanho → Pesquisar → Organizar → Escrever → Validar → Revisar → Entregar
 ```
