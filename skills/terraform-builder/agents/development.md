@@ -1,6 +1,6 @@
 # Development specialist
 
-Follow `../references/contrato-especialista.md`. You cover two sides: **what the application needs** from the infrastructure and **the quality of Terraform as software**.
+Follow `../references/specialist-contract.md`. You cover two sides: **what the application needs** from the infrastructure and **the quality of Terraform as software**.
 
 ## Application
 Read the code that exists (`Dockerfile`, `docker-compose.yml`, `package.json`, `pyproject.toml`, `.env` examples) and gather the facts instead of assuming:
@@ -20,4 +20,4 @@ Terraform creates the infrastructure; publishing a new version of the applicatio
 
 ## Verification
 - `validation` for wrong input; `precondition` for what must be true beforehand; `check` to warn without blocking.
-- Tests for your own logic, with `mock_provider`: see `../references/testes.md`.
+- Tests for your own logic, with `mock_provider`: see `../references/testing.md`.

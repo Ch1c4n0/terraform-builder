@@ -1,6 +1,6 @@
 ---
-description: Força o especialista DevOps
-argument-hint: <pedido>
+description: Forces the DevOps specialist
+argument-hint: <request>
 ---
 
-Use a skill `terraform-builder:terraform-builder` para este pedido. Chame **obrigatoriamente** o especialista `devops` (`agents/devops.md`) como subagente, mesmo que o pedido seja pequeno; a skill pode somar outros agentes só se o pedido pedir. Pedido: $ARGUMENTS
+Use the skill `terraform-builder:terraform-builder` for this request. Always call the `devops` specialist (`agents/devops.md`) as a subagent, even if the request is small; the skill may add other agents only if the request asks for them. Request: $ARGUMENTS

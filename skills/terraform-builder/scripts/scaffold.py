@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Cria a estrutura de pastas de um projeto Terraform.
+"""Creates the folder structure of a Terraform project.
 
-Uso:
-  python3 scaffold.py PASTA --provider aws --region sa-east-1 --envs dev,prd --files vpc,rds,ecs
-  python3 scaffold.py PASTA --provider docker --envs dev --files containers
+Usage:
+  python3 scaffold.py FOLDER --provider aws --region sa-east-1 --envs dev,prd --files vpc,rds,ecs
+  python3 scaffold.py FOLDER --provider docker --envs dev --files containers
 
-Dois ou mais ambientes: modules/<nome>/ com os recursos e environments/<ambiente>/ que o chama.
-Um ambiente so: tudo na propria pasta. Arquivo que ja existe nunca e alterado, entao da para
-rodar de novo com mais um ambiente ou mais um arquivo de recurso.
+Two or more environments: modules/<name>/ with the resources and environments/<environment>/ that call it.
+One environment only: everything in the folder itself. A file that already exists is never changed, so you can
+run it again with one more environment or one more resource file.
 """
 import argparse
 import re
@@ -22,7 +22,7 @@ REGION = re.compile(r"[a-z0-9-]+")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 LOCAL_NAME = {"azure": "azurerm", "gcp": "google"}
 NEEDS_REGION = ("aws", "gcp", "oci")
-RESERVED = {"terraform", "providers", "main", "geral", "variables", "outputs", "backend", "override"}
+RESERVED = {"terraform", "providers", "main", "general", "variables", "outputs", "backend", "override"}
 
 
 def provider_block(provider, region, env):
@@ -30,14 +30,14 @@ def provider_block(provider, region, env):
         return (f'provider "aws" {{\n  region = "{region}"\n\n  default_tags {{\n    tags = {{\n'
                 f'      Environment = "{env}"\n      ManagedBy   = "terraform"\n    }}\n  }}\n}}\n')
     if provider == "azure":
-        return ("# A assinatura vem da variavel de ambiente ARM_SUBSCRIPTION_ID.\n"
+        return ("# The subscription comes from the ARM_SUBSCRIPTION_ID environment variable.\n"
                 'provider "azurerm" {\n  features {}\n}\n')
     if provider == "gcp":
-        return ("# O projeto vem da variavel de ambiente GOOGLE_PROJECT.\n"
+        return ("# The project comes from the GOOGLE_PROJECT environment variable.\n"
                 f'provider "google" {{\n  region = "{region}"\n\n  default_labels = {{\n'
                 f'    environment = "{env}"\n  }}\n}}\n')
     if provider == "oci":
-        return ("# As credenciais vem do perfil DEFAULT de ~/.oci/config.\n"
+        return ("# The credentials come from the DEFAULT profile in ~/.oci/config.\n"
                 f'provider "oci" {{\n  region = "{region}"\n}}\n')
     return 'provider "docker" {}\n'
 
@@ -51,7 +51,7 @@ def terraform_block(provider, terraform, version, operator):
 
 def build(opts, terraform, version):
     files = {}
-    resources = {f"{name}.tf": f"# Recursos de {name}.\n" for name in opts.files}
+    resources = {f"{name}.tf": f"# Resources for {name}.\n" for name in opts.files}
     if len(opts.envs) == 1:
         files["main.tf"] = (terraform_block(opts.provider, terraform, version, "~>") + "\n"
                             + provider_block(opts.provider, opts.region, opts.envs[0]))
@@ -60,7 +60,7 @@ def build(opts, terraform, version):
     module = f"modules/{opts.name}"
     files[f"{module}/terraform.tf"] = terraform_block(opts.provider, terraform, version, ">=")
     files[f"{module}/variables.tf"] = ('variable "environment" {\n  type        = string\n'
-                                       '  description = "Nome do ambiente, usado nos nomes dos recursos."\n}\n')
+                                       '  description = "Environment name, used in resource names."\n}\n')
     files.update({f"{module}/{name}": text for name, text in resources.items()})
     for env in opts.envs:
         folder = f"environments/{env}"
@@ -73,56 +73,56 @@ def build(opts, terraform, version):
 
 def main():
     names = lambda text: list(dict.fromkeys(part.strip() for part in text.split(",") if part.strip()))
-    parser = argparse.ArgumentParser(description="Cria a estrutura de um projeto Terraform.")
+    parser = argparse.ArgumentParser(description="Creates the structure of a Terraform project.")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--provider", required=True, choices=("aws", "azure", "gcp", "oci", "docker"))
-    parser.add_argument("--envs", type=names, default=["dev", "prd"], help="padrao: dev,prd")
-    parser.add_argument("--files", type=names, default=[], help="arquivos de recurso, ex.: vpc,rds,s3")
-    parser.add_argument("--name", default="app", help="nome do modulo (padrao: app)")
-    parser.add_argument("--region", help="obrigatorio para aws, gcp e oci")
-    parser.add_argument("--provider-version", help="ex.: 6.75.0 (padrao: busca a ultima no Registry)")
-    parser.add_argument("--terraform-version", help="ex.: 1.17.3 (padrao: busca a ultima)")
+    parser.add_argument("--envs", type=names, default=["dev", "prd"], help="default: dev,prd")
+    parser.add_argument("--files", type=names, default=[], help="resource files, e.g.: vpc,rds,s3")
+    parser.add_argument("--name", default="app", help="module name (default: app)")
+    parser.add_argument("--region", help="required for aws, gcp and oci")
+    parser.add_argument("--provider-version", help="e.g.: 6.75.0 (default: fetches the latest from the Registry)")
+    parser.add_argument("--terraform-version", help="e.g.: 1.17.3 (default: fetches the latest)")
     opts = parser.parse_args()
 
     for name in (*opts.envs, *opts.files, opts.name):
         if not NAME.fullmatch(name):
-            parser.error(f"nome invalido: {name!r} (use letras minusculas, numeros, - e _)")
+            parser.error(f"invalid name: {name!r} (use lowercase letters, numbers, - and _)")
     if not opts.envs:
-        parser.error("informe ao menos um ambiente em --envs")
+        parser.error("provide at least one environment in --envs")
     if opts.name in RESERVED:
-        parser.error(f"nome reservado em --name: {opts.name}")
+        parser.error(f"reserved name in --name: {opts.name}")
     if reserved := RESERVED & set(opts.files):
-        parser.error(f"nome reservado em --files: {', '.join(sorted(reserved))}")
+        parser.error(f"reserved name in --files: {', '.join(sorted(reserved))}")
     if opts.provider in NEEDS_REGION and not opts.region:
-        parser.error(f"--region e obrigatorio para {opts.provider}")
+        parser.error(f"--region is required for {opts.provider}")
     if opts.region and not REGION.fullmatch(opts.region):
-        parser.error("regiao invalida")
+        parser.error("invalid region")
     for version in (opts.provider_version, opts.terraform_version):
         if version and not VERSION.fullmatch(version):
-            parser.error(f"versao invalida: {version} (use o formato 1.2.3)")
+            parser.error(f"invalid version: {version} (use the format 1.2.3)")
     if len(opts.envs) == 1 and (opts.folder / "environments").is_dir():
-        parser.error("este projeto ja tem environments/; informe todos os ambientes em --envs")
+        parser.error("this project already has environments/; provide all environments in --envs")
 
     try:
         version = opts.provider_version or latest(opts.provider)
         terraform = opts.terraform_version or latest("terraform")
     except RegistryError as error:
-        print(f"ERRO: {error}\nInforme --provider-version e --terraform-version "
-              "(o MCP responde com get_latest_provider_version).")
+        print(f"ERROR: {error}\nProvide --provider-version and --terraform-version "
+              "(the MCP answers with get_latest_provider_version).")
         return 1
 
     for name, text in build(opts, terraform, version).items():
         path = opts.folder / name
         if path.exists():
-            print(f"mantido  {name}")
+            print(f"kept     {name}")
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(text.encode("utf-8"))  # sempre \n, inclusive no Windows
-        print(f"criado   {name}")
+        path.write_bytes(text.encode("utf-8"))  # always \n, including on Windows
+        print(f"created  {name}")
     ignore = opts.folder / ".gitignore"
     if not ignore.exists():
         shutil.copyfile(Path(__file__).resolve().parent.parent / "assets" / "gitignore", ignore)
-        print("criado   .gitignore")
+        print("created  .gitignore")
     return 0
 
 

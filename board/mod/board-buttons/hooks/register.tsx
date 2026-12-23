@@ -52,10 +52,10 @@ export const register: Register = (on) => {
     const isOpen = await read($, open)
     const summary = await read($, data)
     // Fire and forget: a press hook must answer within 10s.
-    const board = () => void openPage($).catch(() => $.ui.toast('board: não consegui abrir o painel'))
+    const board = () => void openPage($).catch(() => $.ui.toast('board: could not open the dashboard'))
     const details = async () => {
       await update($, open, (x) => !x)
-      if (!isOpen) void refresh($).catch(() => $.ui.toast('board: não consegui ler os dados'))
+      if (!isOpen) void refresh($).catch(() => $.ui.toast('board: could not read the data'))
     }
     const all = summary ? Object.entries(summary.agents).sort((a, b) => a[0].localeCompare(b[0])) : []
     const agents = all
@@ -70,25 +70,25 @@ export const register: Register = (on) => {
         </Box>
         {isOpen && (
           <Box flexDirection="column" paddingLeft={2}>
-            {!summary && <Text dimColor>carregando…</Text>}
+            {!summary && <Text dimColor>loading…</Text>}
             {summary && (
               <Box flexDirection="column">
                 <Text bold>
-                  {sum('calls')} chamadas · {fmt(sum('tokens'))} tokens · ${sum('cost').toFixed(2)} no total
+                  {sum('calls')} calls · {fmt(sum('tokens'))} tokens · ${sum('cost').toFixed(2)} in total
                 </Text>
-                {agents.length === 0 && <Text dimColor>nenhum agente chamado</Text>}
+                {agents.length === 0 && <Text dimColor>no agent called</Text>}
                 <Box flexDirection="row" flexWrap="wrap" gap={2}>
                   {agents.map(([name, a], k) => {
                     const color = COLORS[k % COLORS.length]
                     return (
                       <Box key={name} flexDirection="column" flexGrow={1} minWidth={22}>
-                        <Text bold color={color}>{a.running ? '● ' : '○ '}{name}{a.running ? ' · trabalhando' : ''}</Text>
-                        <Text color={a.running ? color : undefined} dimColor={!a.running}>{a.calls}×{a.reads ? ` · ${a.reads} lido` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
+                        <Text bold color={color}>{a.running ? '● ' : '○ '}{name}{a.running ? ' · working' : ''}</Text>
+                        <Text color={a.running ? color : undefined} dimColor={!a.running}>{a.calls}×{a.reads ? ` · ${a.reads} read` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
                       </Box>
                     )
                   })}
                 </Box>
-                <Button key="refresh" plain onPress={() => void refresh($)}><Text dimColor>↻ atualizar</Text></Button>
+                <Button key="refresh" plain onPress={() => void refresh($)}><Text dimColor>↻ refresh</Text></Button>
               </Box>
             )}
           </Box>

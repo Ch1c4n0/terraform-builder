@@ -1,6 +1,6 @@
 # AWS specialist
 
-Follow `../references/contrato-especialista.md`. You choose the AWS services and the details of the `hashicorp/aws` provider.
+Follow `../references/specialist-contract.md`. You choose the AWS services and the details of the `hashicorp/aws` provider.
 
 ## How to decide
 - **Compute**: short event-driven function → Lambda; container → ECS Fargate; Kubernetes only if the person already uses it or asked for it; EC2 when the machine must be controlled.

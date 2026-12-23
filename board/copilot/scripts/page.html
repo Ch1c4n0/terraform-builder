@@ -33,7 +33,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:right
 <aside>
  <div class=brand><svg viewBox="0 0 64 72" width=30 height=34 aria-label=Terraform><path fill="#7B42BC" d="M22 0v21l18 10.5V10.5z"/><path fill="#7B42BC" d="M42 12v21l18-10.5V1.5z"/><path fill="#7B42BC" d="M2 10.5v21L20 42V21z"/><path fill="#7B42BC" d="M22 37v21l18 10.5V47.5z"/></svg><div><b>Terraform Builder</b><small>board</small></div></div>
  <button data-v=dashboard onclick="go('dashboard')">▦ Dashboard</button>
- <button data-v=agentes onclick="go('agentes')">◉ Agentes</button>
+ <button data-v=agentes onclick="go('agentes')">◉ Agents</button>
  <button data-v=reports onclick="go('reports')">▤ Reports</button>
 </aside>
 <main id=main></main>
@@ -75,7 +75,7 @@ function md(t){
 /* interactive stacked-area chart; each item {name,color,daily}; hover a day for values */
 function area(items,metric,range,hidden){
  const all=[...new Set(items.flatMap(p=>Object.keys(p.daily)))].filter(x=>x).sort();
- if(!all.length)return '<div class=rep>sem dados</div>';
+ if(!all.length)return '<div class=rep>no data</div>';
  const last=new Date(all[all.length-1]),n=range||Math.max(1,Math.round((last-new Date(all[0]))/864e5)+1),days=[];
  for(let i=n-1;i>=0;i--){const t=new Date(last);t.setDate(t.getDate()-i);days.push(t.toISOString().slice(0,10))}
  const vis=items.filter(p=>!hidden.has(p.name)),val=(p,d)=>(p.daily[d]||{})[metric]||0;
@@ -86,10 +86,10 @@ function area(items,metric,range,hidden){
   svg+=`<path d="M${up.join(' L')} L${dn.join(' L')}Z" fill="${p.color}" fill-opacity=".72" stroke="${p.color}"/>`;base=top});
  const bw=W/days.length,hov=days.map((d,i)=>`<rect class=h x="${i*bw}" y=0 width="${bw}" height="${H-pad}" fill="transparent"><title>${d}\n${vis.map(p=>esc(p.name)+': '+fm(metric,val(p,d))).join('\n')}\nTotal: ${fm(metric,tot[i])}</title></rect>`).join('');
  const lab=[0,Math.floor((days.length-1)/2),days.length-1].map(i=>`<text x="${Math.min(Math.max(x(i),30),W-30)}" y="${H-5}" fill="#8b8b97" font-size="12" text-anchor="middle">${days[i].slice(5)}</text>`).join('');
- return `<svg class=ch viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1=0 x2=${W} y1=${H-pad} y2=${H-pad} stroke="#25252b"/>${svg}${hov}${lab}<text x="6" y="14" fill="#8b8b97" font-size="12">pico ${fm(metric,mx)}/dia</text></svg>`}
+ return `<svg class=ch viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1=0 x2=${W} y1=${H-pad} y2=${H-pad} stroke="#25252b"/>${svg}${hov}${lab}<text x="6" y="14" fill="#8b8b97" font-size="12">peak ${fm(metric,mx)}/day</text></svg>`}
 const chips=(k,items)=>'<div class=chips>'+items.map(p=>`<button class="chip ${hid[k].has(p.name)?'off':''}" data-n="${esc(p.name)}" onclick="tog('${k}',this.dataset.n)"><i style="background:${p.color}"></i>${esc(p.name)}</button>`).join('')+'</div>';
 const seg=(key,opts)=>'<span class=seg>'+opts.map(([v,l])=>`<button class="${st[key]==v?'on':''}" onclick="set('${key}',${typeof v=='string'?`'${v}'`:v})">${l}</button>`).join('')+'</span>';
-const bars=(k,items,key)=>{const v=items.filter(p=>!hid[k].has(p.name)),m=Math.max(1e-9,...v.map(p=>p[key]));return v.map(p=>`<div class=row><span class=l data-n="${esc(p.name)}" onclick="tog('${k}',this.dataset.n)" title="clique para esconder">${esc(p.name)}</span><div class=bar><i style="width:${p[key]/m*100}%;background:${p.color}"></i></div><span class=n>${fm(key,p[key])}</span></div>`).join('')||'<div class=rep>tudo escondido</div>'};
+const bars=(k,items,key)=>{const v=items.filter(p=>!hid[k].has(p.name)),m=Math.max(1e-9,...v.map(p=>p[key]));return v.map(p=>`<div class=row><span class=l data-n="${esc(p.name)}" onclick="tog('${k}',this.dataset.n)" title="click to hide">${esc(p.name)}</span><div class=bar><i style="width:${p[key]/m*100}%;background:${p.color}"></i></div><span class=n>${fm(key,p[key])}</span></div>`).join('')||'<div class=rep>everything hidden</div>'};
 
 function views(){
  const P=Object.entries(D.projects).map(([name,v],k)=>({name,...v,color:PC[k%8]})).sort((a,b)=>b.tokens-a.tokens).map((p,k)=>({...p,color:PC[k%8]}));
@@ -99,30 +99,30 @@ function views(){
 function dashboard(P,A){
  const V=P.filter(p=>!hid.P.has(p.name)),sum=k=>V.reduce((s,p)=>s+p[k],0);
  const ph=['validate','plan','apply'].map(k=>({k,ok:V.reduce((s,p)=>s+p.phases[k].ok,0),fail:V.reduce((s,p)=>s+p.phases[k].fail,0)})),mx=Math.max(1,...ph.map(x=>x.ok+x.fail));
- return `<h2 class=t>Dashboard</h2><div class=sub>${P.length} projetos com a skill Terraform Builder · atualizado ${D.at}</div>
- <div class=grid><div class=card><h3>Threads (sessões)</h3><div class=big>${sum('sessions')}</div></div><div class=card><h3>Threads de subagentes</h3><div class=big>${sum('subthreads')}</div></div>
- <div class=card><h3>Tokens</h3><div class=big>${f(sum('tokens'))}</div></div><div class=card><h3>${D.unit&&D.unit!='$'?'Consumo ('+D.unit+')':'Custo estimado'}</h3><div class=big>${fmc(sum('cost'))}</div></div></div>
- <div class=card><div class=top><h3>Gasto por dia e projeto</h3><div>${seg('dm',[['tokens','Tokens'],['cost','Custo'],['threads','Threads']])}${seg('dr',[[7,'7d'],[30,'30d'],[0,'Tudo']])}</div></div>${area(P,st.dm,st.dr,hid.P)}${chips('P',P)}</div>
- <div class=card><h3>Plan · Apply · Validate (passe o mouse; clique nos projetos acima para filtrar)</h3>${ph.map(x=>`<div class=row><span class=l style="cursor:default">${x.k}</span><div class=bar title="${x.ok} ok / ${x.fail} falha">${V.map(p=>{const c=p.phases[x.k].ok+p.phases[x.k].fail;return `<i style="width:${c/mx*100}%;background:${p.color}" title="${esc(p.name)}: ${p.phases[x.k].ok} ok / ${p.phases[x.k].fail} falha"></i>`}).join('')}</div><span class=n>${x.ok} ok / ${x.fail} falha</span></div>`).join('')}</div>
- <div class=grid style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"><div class=card><h3>Tokens de Terraform por projeto</h3>${bars('P',P,'tokens')}</div><div class=card><h3>Custo de Terraform por projeto</h3>${bars('P',P,'cost')}</div></div>
- <div class=card><h3>Threads por projeto</h3><table><tr><th>Projeto</th><th>Threads</th><th>Subagentes</th><th>Tokens</th><th>Custo</th></tr>${V.map(p=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.color};margin-right:8px"></i>${esc(p.name)}</td><td>${p.sessions}</td><td>${p.subthreads}</td><td>${f(p.tokens)}</td><td>${fmc(p.cost)}</td></tr>`).join('')}</table></div>
- <div class=card><h3>Os ${A.length} especialistas (chamadas)</h3><div class=chips>${A.map(a=>`<span class=chip style="${a.running?'border-color:'+a.color+';animation:p 1.2s infinite;--c:'+a.color:''}"><i style="background:${a.color}"></i>${esc(a.name)} · ${a.calls}×${a.running?' · trabalhando':''}</span>`).join('')}</div></div>`}
+ return `<h2 class=t>Dashboard</h2><div class=sub>${P.length} projects with the Terraform Builder skill · updated ${D.at}</div>
+ <div class=grid><div class=card><h3>Threads (sessions)</h3><div class=big>${sum('sessions')}</div></div><div class=card><h3>Subagent threads</h3><div class=big>${sum('subthreads')}</div></div>
+ <div class=card><h3>Tokens</h3><div class=big>${f(sum('tokens'))}</div></div><div class=card><h3>${D.unit&&D.unit!='$'?'Usage ('+D.unit+')':'Estimated cost'}</h3><div class=big>${fmc(sum('cost'))}</div></div></div>
+ <div class=card><div class=top><h3>Spend per day and project</h3><div>${seg('dm',[['tokens','Tokens'],['cost','Cost'],['threads','Threads']])}${seg('dr',[[7,'7d'],[30,'30d'],[0,'All']])}</div></div>${area(P,st.dm,st.dr,hid.P)}${chips('P',P)}</div>
+ <div class=card><h3>Plan · Apply · Validate (hover for details; click the projects above to filter)</h3>${ph.map(x=>`<div class=row><span class=l style="cursor:default">${x.k}</span><div class=bar title="${x.ok} ok / ${x.fail} fail">${V.map(p=>{const c=p.phases[x.k].ok+p.phases[x.k].fail;return `<i style="width:${c/mx*100}%;background:${p.color}" title="${esc(p.name)}: ${p.phases[x.k].ok} ok / ${p.phases[x.k].fail} fail"></i>`}).join('')}</div><span class=n>${x.ok} ok / ${x.fail} fail</span></div>`).join('')}</div>
+ <div class=grid style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"><div class=card><h3>Terraform tokens per project</h3>${bars('P',P,'tokens')}</div><div class=card><h3>Terraform cost per project</h3>${bars('P',P,'cost')}</div></div>
+ <div class=card><h3>Threads per project</h3><table><tr><th>Project</th><th>Threads</th><th>Subagents</th><th>Tokens</th><th>Cost</th></tr>${V.map(p=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.color};margin-right:8px"></i>${esc(p.name)}</td><td>${p.sessions}</td><td>${p.subthreads}</td><td>${f(p.tokens)}</td><td>${fmc(p.cost)}</td></tr>`).join('')}</table></div>
+ <div class=card><h3>The ${A.length} agents (calls)</h3><div class=chips>${A.map(a=>`<span class=chip style="${a.running?'border-color:'+a.color+';animation:p 1.2s infinite;--c:'+a.color:''}"><i style="background:${a.color}"></i>${esc(a.name)} · ${a.calls}×${a.running?' · working':''}</span>`).join('')}</div></div>`}
 
 function agentes(P,A){
  const V=A.filter(a=>!hid.A.has(a.name)),sum=k=>V.reduce((s,a)=>s+a[k],0),run=A.filter(a=>a.running).length;
- return `<h2 class=t>Agentes</h2><div class=sub>Telemetria dos ${A.length} especialistas da pasta agents/ · cada agente tem uma cor · atualizado ${D.at}</div>
- <div class=grid><div class=card><h3>Chamadas</h3><div class=big>${sum('calls')}</div></div><div class=card><h3>Tokens dos agentes</h3><div class=big>${f(sum('tokens'))}</div></div><div class=card><h3>Custo dos agentes</h3><div class=big>${fmc(sum('cost'))}</div></div><div class=card><h3>Trabalhando agora</h3><div class=big style="color:${run?'var(--o)':'inherit'}">${run}</div></div></div>
- <div class=card><div class=top><h3>Telemetria por dia</h3><div>${seg('am',[['calls','Chamadas'],['tokens','Tokens'],['cost','Custo']])}${seg('ar',[[7,'7d'],[30,'30d'],[0,'Tudo']])}</div></div>${area(A,st.am,st.ar,hid.A)}${chips('A',A)}</div>
- <div class=card><h3>Total por agente (clique para esconder/mostrar)</h3>${bars('A',A,st.am=='calls'?'calls':st.am)}</div>
- <div class=card><h3>Detalhes</h3>${A.map(a=>`<div class="ag ${a.running?'run':''} ${hid.A.has(a.name)?'off':''}" style="--c:${a.color}" data-n="${esc(a.name)}" onclick="tog('A',this.dataset.n)"><div><b>${esc(a.name)}</b><span class=tag>${a.running?'trabalhando':a.calls?'ocioso':a.reads?'só lido':'nunca chamado'}</span></div><div class=n style="min-width:260px">${a.calls}×${a.reads?` · ${a.reads} lido`:''} · ${f(a.tokens)} tok · ${fmc(a.cost)}</div></div>`).join('')}</div>`}
+ return `<h2 class=t>Agentes</h2><div class=sub>Telemetry for the ${A.length} agents in the agents/ folder · each agent has a color · updated ${D.at}</div>
+ <div class=grid><div class=card><h3>Calls</h3><div class=big>${sum('calls')}</div></div><div class=card><h3>Agent tokens</h3><div class=big>${f(sum('tokens'))}</div></div><div class=card><h3>Agent cost</h3><div class=big>${fmc(sum('cost'))}</div></div><div class=card><h3>Working now</h3><div class=big style="color:${run?'var(--o)':'inherit'}">${run}</div></div></div>
+ <div class=card><div class=top><h3>Telemetry per day</h3><div>${seg('am',[['calls','Calls'],['tokens','Tokens'],['cost','Cost']])}${seg('ar',[[7,'7d'],[30,'30d'],[0,'All']])}</div></div>${area(A,st.am,st.ar,hid.A)}${chips('A',A)}</div>
+ <div class=card><h3>Total per agent (click to hide/show)</h3>${bars('A',A,st.am=='calls'?'calls':st.am)}</div>
+ <div class=card><h3>Details</h3>${A.map(a=>`<div class="ag ${a.running?'run':''} ${hid.A.has(a.name)?'off':''}" style="--c:${a.color}" data-n="${esc(a.name)}" onclick="tog('A',this.dataset.n)"><div><b>${esc(a.name)}</b><span class=tag>${a.running?'working':a.calls?'idle':a.reads?'read only':'never called'}</span></div><div class=n style="min-width:260px">${a.calls}×${a.reads?` · ${a.reads} read`:''} · ${f(a.tokens)} tok · ${fmc(a.cost)}</div></div>`).join('')}</div>`}
 
-function title(t){const l=t.split('\n').find(x=>x.trim())||'Relatório';return l.replace(/^[#>*\s-]+/,'').replace(/[*`]/g,'').slice(0,90)}
+function title(t){const l=t.split('\n').find(x=>x.trim())||'Report';return l.replace(/^[#>*\s-]+/,'').replace(/[*`]/g,'').slice(0,90)}
 function preview(t){return esc(t.replace(/[#*`>|-]/g,'').replace(/\s+/g,' ').trim().slice(0,160))}
 function reports(P){
- return `<h2 class=t>Reports</h2><div class=sub>Conclusão final de cada sessão. Clique no projeto e depois no relatório.</div>`+
- (P.map(p=>{const o=openP.has(p.name);return `<div class="card pc" style="--c:${p.color}"><div class=hd data-n="${esc(p.name)}" onclick="flip(openP,this.dataset.n)"><div><b>${esc(p.name)}</b><div class=rep>${p.reports.length} relatório${p.reports.length==1?'':'s'} · ${f(p.tokens)} tokens · ${fmc(p.cost)}</div></div><span>${o?'▾':'▸'}</span></div>`+
-  (o?`<div class=rg>${p.reports.slice().reverse().map(r=>`<div class="rc ${openR.has(r.id)?'on':''}" data-n="${esc(r.id)}" onclick="event.stopPropagation();flip(openR,this.dataset.n)"><div class=rep>${esc(r.ts)}</div><b>${esc(title(r.text))}</b><p>${preview(r.text)}</p></div>`).join('')||'<div class=rep>sem relatório</div>'}</div>`+
-   p.reports.filter(r=>openR.has(r.id)).map(r=>`<div class=doc onclick="event.stopPropagation()"><div class=rep style="margin-top:12px">${esc(r.ts)}</div>${md(r.text)}</div>`).join(''):'')+`</div>`}).join('')||'<div class=rep>nenhuma sessão com Terraform encontrada</div>')}
+ return `<h2 class=t>Reports</h2><div class=sub>Final conclusion of each session. Click the project, then the report.</div>`+
+ (P.map(p=>{const o=openP.has(p.name);return `<div class="card pc" style="--c:${p.color}"><div class=hd data-n="${esc(p.name)}" onclick="flip(openP,this.dataset.n)"><div><b>${esc(p.name)}</b><div class=rep>${p.reports.length} report${p.reports.length==1?'':'s'} · ${f(p.tokens)} tokens · ${fmc(p.cost)}</div></div><span>${o?'▾':'▸'}</span></div>`+
+  (o?`<div class=rg>${p.reports.slice().reverse().map(r=>`<div class="rc ${openR.has(r.id)?'on':''}" data-n="${esc(r.id)}" onclick="event.stopPropagation();flip(openR,this.dataset.n)"><div class=rep>${esc(r.ts)}</div><b>${esc(title(r.text))}</b><p>${preview(r.text)}</p></div>`).join('')||'<div class=rep>no report</div>'}</div>`+
+   p.reports.filter(r=>openR.has(r.id)).map(r=>`<div class=doc onclick="event.stopPropagation()"><div class=rep style="margin-top:12px">${esc(r.ts)}</div>${md(r.text)}</div>`).join(''):'')+`</div>`}).join('')||'<div class=rep>no session with Terraform found</div>')}
 
 function render(){
  if(!D)return;const {P,A}=views();

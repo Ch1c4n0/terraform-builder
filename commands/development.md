@@ -1,6 +1,6 @@
 ---
-description: Força o especialista em desenvolvimento
-argument-hint: <pedido>
+description: Forces the development specialist
+argument-hint: <request>
 ---
 
-Use a skill `terraform-builder:terraform-builder` para este pedido. Chame **obrigatoriamente** o especialista `development` (`agents/development.md`) como subagente, mesmo que o pedido seja pequeno; a skill pode somar outros agentes só se o pedido pedir. Pedido: $ARGUMENTS
+Use the skill `terraform-builder:terraform-builder` for this request. Always call the `development` specialist (`agents/development.md`) as a subagent, even if the request is small; the skill may add other agents only if the request asks for them. Request: $ARGUMENTS

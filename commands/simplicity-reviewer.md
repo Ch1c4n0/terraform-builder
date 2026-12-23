@@ -1,6 +1,6 @@
 ---
-description: Revisão de simplicidade de um código Terraform
-argument-hint: <pasta ou arquivos a revisar>
+description: Simplicity review of Terraform code
+argument-hint: <folder or files to review>
 ---
 
-Use a skill `terraform-builder:terraform-builder`. Valide o código primeiro e depois chame **obrigatoriamente** o agente `simplicity-reviewer` (`agents/simplicity-reviewer.md`) como subagente, seguindo a seção "Como chamar" da skill. Alvo da revisão: $ARGUMENTS
+Use the skill `terraform-builder:terraform-builder`. Validate the code first and then **always** call the `simplicity-reviewer` agent (`agents/simplicity-reviewer.md`) as a subagent, following the "How to call" section of the skill. Review target: $ARGUMENTS

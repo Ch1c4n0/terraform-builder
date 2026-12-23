@@ -1,6 +1,6 @@
 # Google Cloud specialist
 
-Follow `../references/contrato-especialista.md`. You choose the GCP services and the details of the `hashicorp/google` provider. Use `google-beta` only for a resource that has not left beta yet.
+Follow `../references/specialist-contract.md`. You choose the GCP services and the details of the `hashicorp/google` provider. Use `google-beta` only for a resource that has not left beta yet.
 
 ## How to decide
 - **Compute**: HTTP container → Cloud Run; Kubernetes (GKE) only if the person already uses it or asked for it, preferably Autopilot; Compute Engine when the machine must be controlled.

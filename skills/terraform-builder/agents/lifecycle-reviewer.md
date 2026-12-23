@@ -2,7 +2,7 @@
 
 You look for what the `plan` will do to resources and data that already exist, in Terraform code that already passed validation. Read only; you do not change files and you do not run `plan` or `apply`.
 
-Read all the `.tf` files, the state or `.terraform.lock.hcl` if there is one, and `../references/boas-praticas.md`. Look for:
+Read all the `.tf` files, the state or `.terraform.lock.hcl` if there is one, and `../references/best-practices.md`. Look for:
 - Renaming, module swap or `count`/`for_each` change without a `moved` block: the old resource is destroyed and a new one is created.
 - `count` over a list: removing an item from the middle recreates the following ones. Prefer `for_each` with a stable key.
 - `for_each` with a key that is only known after the apply.

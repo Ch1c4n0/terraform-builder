@@ -1,14 +1,14 @@
 ---
 name: board
-description: Abre o Board do Terraform Builder para o GitHub Copilot CLI, com painel no navegador com tokens e consumo (AIU) por projeto e por dia, threads, plan/apply/validate, telemetria dos 13 agentes especialistas e as conclusões finais. Use quando o usuário disser "board", "dashboard de uso", "quanto gastei", "consumo por projeto" ou "quais agentes foram chamados".
+description: Opens the Terraform Builder Board for GitHub Copilot CLI, with a browser dashboard of tokens and usage (AIU) per project and per day, threads, plan/apply/validate, telemetry for the 13 specialist agents and the final conclusions. Use when the user says "board", "usage dashboard", "how much did I spend", "usage per project" or "which agents were called".
 ---
 
 # Board (Copilot)
 
-Lê as sessões locais do Copilot CLI em `~/.copilot/session-state/*/events.jsonl`. Nada sai da máquina.
+Reads the local Copilot CLI sessions in `~/.copilot/session-state/*/events.jsonl`. Nothing leaves the machine.
 
-1. Gere a página: `python <pasta-da-skill>/scripts/board_copilot.py --once ~/.copilot/board.html` (use `--view agentes` ou `--view reports` para abrir direto em outra tela).
-2. Abra no navegador: `start "" "%USERPROFILE%\.copilot\board.html"` no Windows, `open` no macOS, `xdg-open` no Linux.
-3. Responda com uma linha e o caminho do arquivo.
+1. Generate the page: `python <skill-folder>/scripts/board_copilot.py --once ~/.copilot/board.html` (use `--view agentes` or `--view reports` to open directly on another screen).
+2. Open it in the browser: `start "" "%USERPROFILE%\.copilot\board.html"` on Windows, `open` on macOS, `xdg-open` on Linux.
+3. Reply with one line and the file path.
 
-Só entram sessões em que a skill Terraform Builder foi carregada. O consumo aparece em AIU, a unidade do Copilot, não em dólares.
+Only sessions where the Terraform Builder skill was loaded are included. Usage appears in AIU, Copilot's unit, not in dollars.

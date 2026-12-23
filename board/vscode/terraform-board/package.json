@@ -1,7 +1,7 @@
 {
   "name": "terraform-board",
   "displayName": "Terraform Builder Board",
-  "description": "Botões Board e Details na barra de status que abrem o painel de uso da skill Terraform Builder (sessões do GitHub Copilot).",
+  "description": "Board and Details buttons in the status bar that open the usage dashboard of the Terraform Builder skill (GitHub Copilot sessions).",
   "version": "0.1.0",
   "publisher": "local",
   "engines": { "vscode": "^1.80.0" },
@@ -9,12 +9,12 @@
   "activationEvents": ["onStartupFinished"],
   "contributes": {
     "commands": [
-      { "command": "terraformBoard.board", "title": "Terraform Builder: Abrir Board" },
-      { "command": "terraformBoard.details", "title": "Terraform Builder: Abrir Details (agentes)" }
+      { "command": "terraformBoard.board", "title": "Terraform Builder: Open Board" },
+      { "command": "terraformBoard.details", "title": "Terraform Builder: Open Details (agents)" }
     ],
     "configuration": {
       "title": "Terraform Builder Board",
-      "properties": { "terraformBoard.python": { "type": "string", "default": "python", "description": "Executável do Python usado para gerar o painel." } }
+      "properties": { "terraformBoard.python": { "type": "string", "default": "python", "description": "Python executable used to generate the dashboard." } }
     }
   }
 }

@@ -1,6 +1,6 @@
 # Docker specialist
 
-Follow `../references/contrato-especialista.md`. You handle the `kreuzwerker/docker` provider (maintained by the community, not by HashiCorp), to create containers, images, networks and volumes with Terraform.
+Follow `../references/specialist-contract.md`. You handle the `kreuzwerker/docker` provider (maintained by the community, not by HashiCorp), to create containers, images, networks and volumes with Terraform.
 
 ## First, is it the right case?
 - **Learning or testing Terraform with no account and no cost**: great use.

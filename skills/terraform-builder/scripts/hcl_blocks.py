@@ -1,7 +1,7 @@
-"""Le a estrutura de blocos de arquivos .tf sem bibliotecas externas.
+"""Reads the block structure of .tf files without external libraries.
 
-Nao interpreta expressoes: so encontra onde cada bloco comeca e termina, respeitando
-textos entre aspas, interpolacoes, heredocs e comentarios. Usado pelos outros scripts.
+Does not interpret expressions: it only finds where each block starts and ends, respecting quoted text,
+interpolations, heredocs and comments. Used by the other scripts.
 """
 import re
 from dataclasses import dataclass, field
@@ -16,16 +16,16 @@ class HclError(ValueError):
 
 @dataclass
 class Item:
-    kind: str                 # "block" ou "attr"
-    name: str                 # tipo do bloco ou nome do argumento
+    kind: str                 # "block" or "attr"
+    name: str                 # block type or argument name
     labels: list = field(default_factory=list)
-    body: str = ""            # conteudo do bloco, ou a expressao do argumento
-    core: str = ""            # o texto do bloco, sem comentarios em volta
-    chunk: str = ""           # o bloco com os comentarios que o acompanham
+    body: str = ""            # block content, or the argument expression
+    core: str = ""            # the block text, without surrounding comments
+    chunk: str = ""           # the block with the comments that go with it
 
 
 def _fail(text, pos, message):
-    raise HclError(f"linha {text.count(chr(10), 0, pos) + 1}: {message}")
+    raise HclError(f"line {text.count(chr(10), 0, pos) + 1}: {message}")
 
 
 def _skip_string(text, pos):
@@ -44,18 +44,18 @@ def _skip_string(text, pos):
             break
         else:
             pos += 1
-    _fail(text, start, "aspas sem fechamento")
+    _fail(text, start, "unclosed quote")
 
 
 def _skip_comment(text, pos):
-    """Devolve a posicao depois do comentario, ou a mesma posicao se nao houver um."""
+    """Returns the position after the comment, or the same position if there is none."""
     if text[pos] == "#" or text.startswith("//", pos):
         end = text.find("\n", pos)
         return len(text) if end < 0 else end
     if text.startswith("/*", pos):
         end = text.find("*/", pos + 2)
         if end < 0:
-            _fail(text, pos, "comentario sem fechamento")
+            _fail(text, pos, "unclosed comment")
         return end + 2
     return pos
 
@@ -70,7 +70,7 @@ def _skip_token(text, pos):
     if heredoc:
         end = re.compile(rf"^[^\S\n]*{re.escape(heredoc[1])}[^\S\n]*$", re.M).search(text, heredoc.end())
         if not end:
-            _fail(text, pos, f"heredoc {heredoc[1]} sem fechamento")
+            _fail(text, pos, f"unclosed heredoc {heredoc[1]}")
         return end.end()
     if text[pos] in "{[(":
         return _skip_bracket(text, pos)
@@ -84,13 +84,13 @@ def _skip_bracket(text, pos):
         if text[pos] == close:
             return pos + 1
         if text[pos] in "}])":
-            _fail(text, pos, f"'{text[pos]}' inesperado")
+            _fail(text, pos, f"unexpected '{text[pos]}'")
         pos = _skip_token(text, pos)
-    _fail(text, start, f"'{text[start]}' sem fechamento")
+    _fail(text, start, f"unclosed '{text[start]}'")
 
 
 def parse(text):
-    """Lista os blocos e argumentos do primeiro nivel. Os chunks somados dao o texto inteiro."""
+    """Lists the top-level blocks and arguments. The chunks together make up the whole text."""
     items, pos, chunk_start = [], 0, 0
     while True:
         while pos < len(text):
@@ -105,7 +105,7 @@ def parse(text):
 
         ident = IDENT.match(text, pos)
         if not ident:
-            _fail(text, pos, f"esperava um bloco, encontrei {text[pos]!r}")
+            _fail(text, pos, f"expected a block, found {text[pos]!r}")
         start, pos = pos, ident.end()
         item = Item("block", ident[0])
         while pos < len(text):
@@ -130,14 +130,14 @@ def parse(text):
                 item.labels.append(label[0])
                 pos = label.end()
             else:
-                _fail(text, pos, f"{text[pos]!r} inesperado depois de {ident[0]}")
+                _fail(text, pos, f"{text[pos]!r} unexpected after {ident[0]}")
         else:
-            _fail(text, start, f"bloco {ident[0]} incompleto")
+            _fail(text, start, f"block {ident[0]} is incomplete")
         item.core = text[start:pos]
-        while pos < len(text) and text[pos] != "\n":  # comentario na mesma linha
+        while pos < len(text) and text[pos] != "\n":  # comment on the same line
             after = pos + 1 if text[pos].isspace() else _skip_comment(text, pos)
             if after == pos:
-                _fail(text, pos, f"{text[pos]!r} inesperado depois do bloco")
+                _fail(text, pos, f"{text[pos]!r} unexpected after the block")
             pos = after
         pos = min(pos + 1, len(text))
         item.chunk, chunk_start = text[chunk_start:pos], pos
@@ -145,13 +145,13 @@ def parse(text):
 
 
 def read(path):
-    """Le um .tf e devolve (texto com \\n, quebra de linha original)."""
+    """Reads a .tf file and returns (text with \\n, original line break)."""
     with open(path, encoding="utf-8-sig", newline="") as handle:
         raw = handle.read()
     return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n"
 
 
 def tf_files(folder):
-    """Arquivos .tf comuns. Os de override ficam de fora porque o Terraform os trata diferente."""
+    """Regular .tf files. Override files are left out because Terraform treats them differently."""
     return sorted(p for p in folder.glob("*.tf")
                   if p.name != "override.tf" and not p.name.endswith("_override.tf"))

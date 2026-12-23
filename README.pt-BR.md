@@ -384,14 +384,14 @@ Carregadas só quando necessário, para economizar contexto.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `references/boas-praticas.md` | Regras de código enxuto, arquivos, versões, nomes, `count` ou `for_each`, `moved` |
-| `references/seguranca.md` | Rede, IAM, segredos (`sensitive`, write-only ou gerenciado), padrões por nuvem |
-| `references/organizacao.md` | Arquivos por recurso, pastas por ambiente, state separado por ambiente |
+| `references/best-practices.md` | Regras de código enxuto, arquivos, versões, nomes, `count` ou `for_each`, `moved` |
+| `references/security.md` | Rede, IAM, segredos (`sensitive`, write-only ou gerenciado), padrões por nuvem |
+| `references/organization.md` | Arquivos por recurso, pastas por ambiente, state separado por ambiente |
 | `references/well-architected.md` | Quanto aplicar de cada pilar e o que vira código |
-| `references/testes.md` | `terraform test` com `mock_provider`, sem conta na nuvem e sem custo |
+| `references/testing.md` | `terraform test` com `mock_provider`, sem conta na nuvem e sem custo |
 | `references/mcp.md` | Ordem de consultas no Terraform MCP Server, com alternativa sem ele |
-| `references/fontes-oficiais.md` | Fontes oficiais: developer.hashicorp.com, tutoriais de início, frameworks |
-| `references/contrato-especialista.md` | Formato de resposta comum a todos os especialistas |
+| `references/official-sources.md` | Fontes oficiais: developer.hashicorp.com, tutoriais de início, frameworks |
+| `references/specialist-contract.md` | Formato de resposta comum a todos os especialistas |
 
 ## Scripts
 

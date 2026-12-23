@@ -1,6 +1,6 @@
 ---
-description: Força o especialista Google Cloud
-argument-hint: <pedido>
+description: Forces the Google Cloud specialist
+argument-hint: <request>
 ---
 
-Use a skill `terraform-builder:terraform-builder` para este pedido. Chame **obrigatoriamente** o especialista `gcp` (`agents/gcp.md`) como subagente, mesmo que o pedido seja pequeno; a skill pode somar outros agentes só se o pedido pedir. Pedido: $ARGUMENTS
+Use the skill `terraform-builder:terraform-builder` for this request. Always call the `gcp` specialist (`agents/gcp.md`) as a subagent, even if the request is small; the skill may add other agents only if the request asks for them. Request: $ARGUMENTS

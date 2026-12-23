@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Hooks do plugin terraform-builder. Uso: tf_hooks.py <nome>; o JSON do evento chega no stdin.
+"""Hooks for the terraform-builder plugin. Usage: tf_hooks.py <name>; the event JSON arrives on stdin.
 
-Falham abertos: qualquer erro inesperado sai com 0 e não atrapalha o trabalho.
-Só uma decisão explícita (deny/ask/exit 2/block) interfere.
+Fail open: any unexpected error exits with 0 and does not get in the way.
+Only an explicit decision (deny/ask/exit 2/block) interferes.
 """
 import json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
-# ---------- utilidades ----------
+# ---------- utilities ----------
 
 def out(obj):
     print(json.dumps(obj, ensure_ascii=False))
@@ -32,13 +32,13 @@ def load_state(d):
     try: return json.loads(state_file(d).read_text())
     except Exception: return {}
 
-# ---------- comandos perigosos ----------
+# ---------- dangerous commands ----------
 
 TOOL = re.compile(r'(^|[\\/])(terraform|tofu)(\.exe)?(:[\w.-]+)?$', re.I)
 SKIP_FIRST = {'echo', 'printf', 'cat', 'grep', 'rg', 'sed', 'awk', 'less', 'man', 'which', 'type'}
 
 def segments(cmd, depth=0):
-    """Divide o comando em segmentos (separados por ; && | etc.) e entra em `bash -c "..."`."""
+    """Split the command into segments (separated by ; && | etc.) and descend into `bash -c "..."`."""
     cmd = cmd.replace('\n', ' ; ')
     try:
         lex = shlex.shlex(cmd, posix=False, punctuation_chars=True)
@@ -55,7 +55,7 @@ def segments(cmd, depth=0):
     if cur: segs.append(cur)
     if depth < 2:
         for s in list(segs):
-            for prev, t in zip(s, s[1:]):  # só o texto que vai para um shell: bash -c "..."
+            for prev, t in zip(s, s[1:]):  # only the text passed to a shell: bash -c "..."
                 if prev.lower() in ('-c', '-lc', '-command', '/c') and ' ' in t: segs += segments(t, depth + 1)
     return segs
 
@@ -63,13 +63,13 @@ def judge_tf(args):
     pos = [a for a in args if not a.startswith('-')]
     flags = [a.split('=')[0] for a in args if a.startswith('-')]
     sub, sub2 = (pos + [None, None])[:2]
-    if sub == 'destroy': return 'deny', 'terraform destroy apaga a infraestrutura.'
-    if sub == 'apply' and '-destroy' in flags: return 'deny', 'apply -destroy apaga a infraestrutura.'
-    if sub == 'apply' and '-auto-approve' in flags: return 'deny', 'apply -auto-approve aplica sem mostrar o plano a ninguém.'
-    if sub == 'force-unlock': return 'deny', 'force-unlock pode corromper o state se outra execução estiver ativa.'
-    if sub == 'state' and sub2 in ('rm', 'push'): return 'deny', f'state {sub2} altera o state à mão e pode perder o vínculo com recursos reais.'
+    if sub == 'destroy': return 'deny', 'terraform destroy deletes the infrastructure.'
+    if sub == 'apply' and '-destroy' in flags: return 'deny', 'apply -destroy deletes the infrastructure.'
+    if sub == 'apply' and '-auto-approve' in flags: return 'deny', 'apply -auto-approve applies without showing the plan to anyone.'
+    if sub == 'force-unlock': return 'deny', 'force-unlock can corrupt the state if another run is active.'
+    if sub == 'state' and sub2 in ('rm', 'push'): return 'deny', f'state {sub2} edits the state by hand and can lose the link to real resources.'
     if sub in ('apply', 'import', 'taint', 'untaint') or (sub == 'state' and sub2 == 'mv') or (sub == 'workspace' and sub2 == 'delete'):
-        return 'ask', f'{sub} {sub2 or ""}'.strip() + ' muda a infraestrutura ou o state. Confirme.'
+        return 'ask', f'{sub} {sub2 or ""}'.strip() + ' changes the infrastructure or the state. Confirm.'
     return None
 
 HARD = re.compile(r'(\.tfstate(\.\d+)?(\.backup)?$|(^|/)\.terraform/)')
@@ -101,8 +101,8 @@ def judge_git(args, cwd):
             files += git_files(cwd, 'diff', '--name-only')
     hard = [f for f in files if classify_path(f) == 'hard']
     soft = [f for f in files if classify_path(f) == 'soft']
-    if hard: return 'deny', 'Não versione state nem .terraform/: ' + ', '.join(hard[:5])
-    if soft: return 'ask', '.tfvars/.env costumam ter segredo. Confirme que estes não têm: ' + ', '.join(soft[:5])
+    if hard: return 'deny', 'Do not commit state or .terraform/: ' + ', '.join(hard[:5])
+    if soft: return 'ask', '.tfvars/.env often contain secrets. Confirm these have none: ' + ', '.join(soft[:5])
     return None
 
 def guard_bash(d):
@@ -123,26 +123,26 @@ def guard_files(d):
     if not path: return
     kind = classify_path(path)
     if tool == 'Read':
-        if kind: pre('ask', 'Este arquivo costuma ter segredo e iria para o contexto. Confirme a leitura.')
+        if kind: pre('ask', 'This file often contains secrets and would go into the context. Confirm the read.')
         return
-    if kind == 'hard': pre('deny', 'State e .terraform/ não se editam à mão. Use terraform state/init.')
+    if kind == 'hard': pre('deny', 'State and .terraform/ must not be edited by hand. Use terraform state/init.')
     elif path.replace('\\', '/').endswith('/.terraform.lock.hcl') or path == '.terraform.lock.hcl':
-        pre('deny', 'O lockfile é gerado por terraform init. Para atualizar, use terraform init -upgrade.')
+        pre('deny', 'The lockfile is generated by terraform init. To update it, use terraform init -upgrade.')
 
-# ---------- depois de editar ----------
+# ---------- after editing ----------
 
 SECRETS = [
-    (re.compile(r'AKIA[0-9A-Z]{16}'), 'chave de acesso AWS'),
-    (re.compile(r'-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----'), 'chave privada'),
-    (re.compile(r'\bgh[pousr]_[A-Za-z0-9]{36,}'), 'token do GitHub'),
-    (re.compile(r'\w*(?:password|passwd|secret|secret_key|access_key|api_key|token|client_secret)\s*=\s*"(?![^"]*\$\{)[^"\s]{6,}"', re.I), 'valor literal em campo de segredo'),
+    (re.compile(r'AKIA[0-9A-Z]{16}'), 'AWS access key'),
+    (re.compile(r'-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----'), 'private key'),
+    (re.compile(r'\bgh[pousr]_[A-Za-z0-9]{36,}'), 'GitHub token'),
+    (re.compile(r'\w*(?:password|passwd|secret|secret_key|access_key|api_key|token|client_secret)\s*=\s*"(?![^"]*\$\{)[^"\s]{6,}"', re.I), 'literal value in a secret field'),
 ]
 
 def find_secrets(text):
     hits = []
     for n, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith(('#', '//')) or 'tf-hooks: ignore' in line: continue
-        hits += [f'linha {n}: {what}' for rx, what in SECRETS if rx.search(line)]
+        hits += [f'line {n}: {what}' for rx, what in SECRETS if rx.search(line)]
     return hits
 
 def after_edit(d):
@@ -154,18 +154,18 @@ def after_edit(d):
         run([binary, 'fmt', f.name], cwd=f.parent)  # erro de sintaxe aparece no validate
     hits = find_secrets(f.read_text(encoding='utf-8', errors='replace'))
     if hits:
-        msgs.append(f'Segredo no código de {f.name} ({"; ".join(hits[:5])}). Use variável sensitive, cofre ou data source, e não repita o valor.')
+        msgs.append(f'Secret in the code of {f.name} ({"; ".join(hits[:5])}). Use a sensitive variable, a vault or a data source, and do not repeat the value.')
     if binary and f.suffix == '.tf' and (f.parent / '.terraform').is_dir():
         r = run([binary, 'validate', '-no-color'], cwd=f.parent, timeout=45)
         st = load_state(d)
         st[str(f.parent)] = {'ok': r.returncode == 0}
         state_file(d).write_text(json.dumps(st))
-        if r.returncode != 0: msgs.append(f'terraform validate falhou em {f.parent.name}:\n' + (r.stderr or r.stdout).strip()[:1500])
+        if r.returncode != 0: msgs.append(f'terraform validate failed in {f.parent.name}:\n' + (r.stderr or r.stdout).strip()[:1500])
     if msgs:
         print('\n\n'.join(msgs), file=sys.stderr)
         sys.exit(2)
 
-# ---------- fim, contexto e registro ----------
+# ---------- end, context and logging ----------
 
 def notify(text):
     try:
@@ -185,25 +185,25 @@ def notify(text):
 def stop(d):
     failed = [p for p, v in load_state(d).items() if v.get('ok') is False]
     if failed and not d.get('stop_hook_active'):
-        out({'decision': 'block', 'reason': 'O último terraform validate falhou em: ' + ', '.join(Path(p).name for p in failed) + '. Corrija ou explique na entrega que não foi validado.'})
+        out({'decision': 'block', 'reason': 'The last terraform validate failed in: ' + ', '.join(Path(p).name for p in failed) + '. Fix it or state in the delivery that it was not validated.'})
         return
     if is_tf_project(d.get('cwd')) or load_state(d):
-        notify(f"Claude terminou em {Path(d.get('cwd') or '.').name}")
+        notify(f"Claude finished in {Path(d.get('cwd') or '.').name}")
 
-RULES = ("Regras do terraform-builder: nunca rode apply, destroy nem comandos de state (hooks bloqueiam ou pedem confirmação); "
-         "valide antes de entregar; não versione state nem .tfvars com segredo; a entrega diz quais agentes foram chamados e o que a revisão mudou.")
+RULES = ("terraform-builder rules: never run apply, destroy or state commands (hooks block them or ask for confirmation); "
+         "validate before delivering; do not commit state or .tfvars with secrets; the delivery has an 'Agents' line listing the agents called and what the review changed.")
 
 def context(d):
     cwd = d.get('cwd') or '.'
     if not is_tf_project(cwd): return
-    binary, ver = tf_bin(), 'nenhum'
+    binary, ver = tf_bin(), 'none'
     if binary:
         try: ver = run([binary, 'version'], timeout=5).stdout.splitlines()[0]
         except Exception: pass
     p = Path(cwd)
     dirs = sorted({str(f.parent.relative_to(p)) for g in ('*.tf', '*/*.tf', '*/*/*.tf') for f in p.glob(g)})[:10]
     out({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext':
-        f"Terraform neste projeto: {ver}. Docker: {'sim' if shutil.which('docker') else 'não'}. Pastas com .tf: {', '.join(dirs)}.\n{RULES}"}})
+        f"Terraform in this project: {ver}. Docker: {'yes' if shutil.which('docker') else 'no'}. Folders with .tf: {', '.join(dirs)}.\n{RULES}"}})
 
 def log_agent(d):
     if not is_tf_project(d.get('cwd')): return

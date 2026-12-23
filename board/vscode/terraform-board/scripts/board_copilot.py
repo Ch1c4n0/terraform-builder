@@ -53,7 +53,7 @@ def collect():
             if r.get('type') == 'tool.execution_start' and is_signal(r['data'].get('toolName', ''), r['data'].get('arguments')):
                 start = n; break
         if start is None: continue
-        P = projects[os.path.basename(cwd.rstrip('\\/')) or 'sem pasta']
+        P = projects[os.path.basename(cwd.rstrip('\\/')) or 'no folder']
         P['sessions'] += 1
         P['daily'][(rows[start].get('timestamp') or '')[:10]]['threads'] += 1
         pending, done, conclusion, ts = {}, set(), '', ''
@@ -91,7 +91,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--once'); ap.add_argument('--json', action='store_true'); ap.add_argument('--view', default='dashboard')
     a = ap.parse_args()
     if a.json: print(json.dumps(collect())); sys.exit()
-    if not a.once: ap.error('use --once <arquivo.html> ou --json')
+    if not a.once: ap.error('use --once <file.html> or --json')
     page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page.html'), encoding='utf8').read()
     page = page.replace("await (await fetch('data.json')).json()", json.dumps(collect())).replace('<script>', f"<script>window.BOARD_VIEW='{a.view}';", 1)
     open(a.once, 'w', encoding='utf8').write(page); print(a.once)

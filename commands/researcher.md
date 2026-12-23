@@ -1,6 +1,6 @@
 ---
-description: Força o agente pesquisador de providers
-argument-hint: <pedido>
+description: Forces the provider research agent
+argument-hint: <request>
 ---
 
-Use a skill `terraform-builder:terraform-builder` para este pedido. Chame **obrigatoriamente** o especialista `researcher` (`agents/researcher.md`) como subagente, mesmo que o pedido seja pequeno; a skill pode somar outros agentes só se o pedido pedir. Pedido: $ARGUMENTS
+Use the skill `terraform-builder:terraform-builder` for this request. Always call the `researcher` specialist (`agents/researcher.md`) as a subagent, even if the request is small; the skill may add other agents only if the request asks for them. Request: $ARGUMENTS

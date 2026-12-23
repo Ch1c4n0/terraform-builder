@@ -1,6 +1,6 @@
 # Oracle Cloud (OCI) specialist
 
-Follow `../references/contrato-especialista.md`. You choose the OCI services and the details of the `oracle/oci` provider (the namespace is `oracle`, not `hashicorp`).
+Follow `../references/specialist-contract.md`. You choose the OCI services and the details of the `oracle/oci` provider (the namespace is `oracle`, not `hashicorp`).
 
 ## How to decide
 - **Compartment**: almost every resource asks for `compartment_id`. Use one per environment, to separate permissions and cost. Receive it as a module variable.

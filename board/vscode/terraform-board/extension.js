@@ -42,8 +42,8 @@ exports.activate = (ctx) => {
     vscode.commands.registerCommand('terraformBoard.board', () => open(ctx, 'dashboard')),
     vscode.commands.registerCommand('terraformBoard.details', () => open(ctx, 'agentes')),
     item('Terraform Builder', '#a47be0', 'terraformBoard.board', 1003, 'Terraform Builder'),
-    item('$(graph) Board', '#34d399', 'terraformBoard.board', 1002, 'Abrir o Board'),
-    item('$(list-unordered) Details', '#fb923c', 'terraformBoard.details', 1001, 'Agentes: chamadas, tokens e consumo')
+    item('$(graph) Board', '#34d399', 'terraformBoard.board', 1002, 'Open Board'),
+    item('$(list-unordered) Details', '#fb923c', 'terraformBoard.details', 1001, 'Agents: calls, tokens and usage')
   )
 }
 exports.deactivate = () => clearInterval(timer)

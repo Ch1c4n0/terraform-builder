@@ -384,14 +384,14 @@ Loaded only when needed, to save context.
 
 | File | Content |
 |---|---|
-| `references/boas-praticas.md` | Lean code rules, file layout, versions, naming, `count` vs `for_each`, `moved` |
-| `references/seguranca.md` | Network, IAM, secrets (`sensitive` vs write-only vs managed), per-cloud defaults |
-| `references/organizacao.md` | Files per resource, folders per environment, separate state per environment |
+| `references/best-practices.md` | Lean code rules, file layout, versions, naming, `count` vs `for_each`, `moved` |
+| `references/security.md` | Network, IAM, secrets (`sensitive` vs write-only vs managed), per-cloud defaults |
+| `references/organization.md` | Files per resource, folders per environment, separate state per environment |
 | `references/well-architected.md` | How much of each pillar to apply, and what becomes code |
-| `references/testes.md` | `terraform test` with `mock_provider`, no cloud account and no cost |
+| `references/testing.md` | `terraform test` with `mock_provider`, no cloud account and no cost |
 | `references/mcp.md` | Terraform MCP Server call order, with a fallback when it's not connected |
-| `references/fontes-oficiais.md` | Official sources: developer.hashicorp.com, get-started tutorials, frameworks |
-| `references/contrato-especialista.md` | Shared response format for every specialist |
+| `references/official-sources.md` | Official sources: developer.hashicorp.com, get-started tutorials, frameworks |
+| `references/specialist-contract.md` | Shared response format for every specialist |
 
 ## Scripts
 

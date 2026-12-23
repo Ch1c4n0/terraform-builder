@@ -1,6 +1,6 @@
 ---
-description: Força o especialista Docker
-argument-hint: <pedido>
+description: Forces the Docker specialist
+argument-hint: <request>
 ---
 
-Use a skill `terraform-builder:terraform-builder` para este pedido. Chame **obrigatoriamente** o especialista `docker` (`agents/docker.md`) como subagente, mesmo que o pedido seja pequeno; a skill pode somar outros agentes só se o pedido pedir. Pedido: $ARGUMENTS
+Use the skill `terraform-builder:terraform-builder` for this request. Always call the `docker` specialist (`agents/docker.md`) as a subagent, even if the request is small; the skill may add other agents only if the request asks for them. Request: $ARGUMENTS

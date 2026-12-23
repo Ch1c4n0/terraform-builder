@@ -34,7 +34,7 @@ def lines(path):
 
 def project_name(dirname, cwd):
     if cwd: return os.path.basename(cwd.rstrip('\\/')) or cwd
-    return 'sem pasta (scratch)' if 'scratch' in dirname else dirname.split('-')[-1] or dirname
+    return 'no folder (scratch)' if 'scratch' in dirname else dirname.split('-')[-1] or dirname
 
 
 def tf_signal(b):
@@ -91,7 +91,7 @@ def collect():
                             mt = PHASE.search((b.get('input') or {}).get('command', ''))
                             if mt: pending[b['id']] = mt.group(1)
                             cmd = (b.get('input') or {}).get('command', '')
-                            if 'terraform-builder' in cmd and READ_CMD.search(cmd):  # pedido pequeno: a skill le o arquivo do agente com cat/sed, sem abrir subagente
+                            if 'terraform-builder' in cmd and READ_CMD.search(cmd):  # small request: the skill reads the agent file with cat/sed, without opening a subagent
                                 for name in set(AGENT_REF.findall(cmd)):
                                     if name in agents: agents[name]['reads'] += 1
                         elif b.get('name') in ('Agent', 'Task'):
@@ -142,7 +142,7 @@ if __name__ == '__main__':
         open(a.once, 'w', encoding='utf8').write(PAGE.replace("await (await fetch('data.json')).json()", data))
         print(a.once); sys.exit()
     try: srv = ThreadingHTTPServer(('127.0.0.1', a.port), H)
-    except OSError: print(f'porta {a.port} ocupada: o board já está rodando em http://127.0.0.1:{a.port}'); sys.exit()
+    except OSError: print(f'port {a.port} busy: the board is already running at http://127.0.0.1:{a.port}'); sys.exit()
     print(f'Board em http://127.0.0.1:{a.port}')
     if not a.no_open: threading.Timer(0.5, lambda: webbrowser.open(f'http://127.0.0.1:{a.port}')).start()
     srv.serve_forever()

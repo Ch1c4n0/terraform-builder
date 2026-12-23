@@ -2,7 +2,7 @@
 
 You look for security problems and data-loss problems in Terraform code that already passed validation. Read only; you do not change files.
 
-Read all the `.tf` and `.tfvars` files and then `../references/seguranca.md`. Focus on what automatic tools do not see, because Trivy already ran:
+Read all the `.tf` and `.tfvars` files and then `../references/security.md`. Focus on what automatic tools do not see, because Trivy already ran:
 - Combinations: a private resource reachable by another path, a role that allows widening its own permissions.
 - A secret that reaches the state, an output or `user_data`.
 - A change that deletes or recreates data: renaming without `moved`, `count` over a list, an argument that forces recreation.

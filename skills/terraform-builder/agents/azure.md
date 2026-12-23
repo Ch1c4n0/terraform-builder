@@ -1,6 +1,6 @@
 # Azure specialist
 
-Follow `../references/contrato-especialista.md`. You choose the Azure services and the details of the `hashicorp/azurerm` provider. Use `azapi` only for what `azurerm` does not cover yet.
+Follow `../references/specialist-contract.md`. You choose the Azure services and the details of the `hashicorp/azurerm` provider. Use `azapi` only for what `azurerm` does not cover yet.
 
 ## How to decide
 - **Compute**: container → Container Apps; simple site or API → App Service; Kubernetes (AKS) only if the person already uses it or asked for it.
