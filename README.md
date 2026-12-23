@@ -281,11 +281,11 @@ Two ways to start, both from the plugin:
 | `/terraform-builder:terraform-builder <request>` | The skill decides alone: small request, no agent; larger, 2 to 4 specialists, then the reviewers. |
 | `/terraform-builder:aws <request>` | Forces the `aws` specialist as a subagent, even on a small request. |
 
-There is one command per agent, with the same name as its file in `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `banco-de-dados`, `infraestrutura`, `devops`, `desenvolvimento`, `pesquisador`, and the reviewers `revisor-seguranca`, `revisor-simplicidade`, `revisor-arquitetura`, `revisor-ciclo-de-vida` and `desafiante-de-plano`. Type `/terraform-builder:` to see the list.
+There is one command per agent, with the same name as its file in `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `database`, `infrastructure`, `devops`, `development`, `researcher`, and the reviewers `security-reviewer`, `simplicity-reviewer`, `architecture-reviewer`, `lifecycle-reviewer` and `plan-challenger`. Type `/terraform-builder:` to see the list.
 
 ```
 /terraform-builder:azure API in a container with private PostgreSQL, folder: api
-/terraform-builder:revisor-seguranca review the folder prod
+/terraform-builder:security-reviewer review the folder prod
 ```
 
 The commands live in `commands/` and only ask the skill to call that agent, so the skill's rules still apply (validation, one author, the "Agents" line in the delivery). A shorter `/terraform-builder` alone is not documented by Claude Code; try it, and if it is not listed, use the full name.
@@ -352,31 +352,31 @@ Each agent's color is the same one the Board shows in **▸ Details** (alphabeti
 
 | Agent | File | Role |
 |---|---|---|
-| ![aws](https://img.shields.io/badge/aws-7c83ff?style=flat-square) AWS | `agents/aws.md` | Service choice, provider traps, Well-Architected |
-| ![azure](https://img.shields.io/badge/azure-34d399?style=flat-square) Azure | `agents/azure.md` | Service choice, checklist codes (SE, RE, CO), service guides |
+| ![aws](https://img.shields.io/badge/aws-34d399?style=flat-square) AWS | `agents/aws.md` | Service choice, provider traps, Well-Architected |
+| ![azure](https://img.shields.io/badge/azure-fb923c?style=flat-square) Azure | `agents/azure.md` | Service choice, checklist codes (SE, RE, CO), service guides |
 | ![gcp](https://img.shields.io/badge/gcp-60a5fa?style=flat-square) Google Cloud | `agents/gcp.md` | Service choice, IAM, Cloud SQL, Well-Architected |
-| ![oci](https://img.shields.io/badge/oci-4ade80?style=flat-square) Oracle Cloud | `agents/oci.md` | Compartments, networking, Autonomous Database |
+| ![oci](https://img.shields.io/badge/oci-38bdf8?style=flat-square) Oracle Cloud | `agents/oci.md` | Compartments, networking, Autonomous Database |
 | ![docker](https://img.shields.io/badge/docker-a78bfa?style=flat-square) Docker | `agents/docker.md` | Local containers, a cost-free way to learn |
 
 **Areas**
 
 | Agent | File | Role |
 |---|---|---|
-| ![banco-de-dados](https://img.shields.io/badge/banco--de--dados-fb923c?style=flat-square) Database | `agents/banco-de-dados.md` | Protection, backup, passwords, changes without data loss |
-| ![infraestrutura](https://img.shields.io/badge/infraestrutura-f87171?style=flat-square) Infrastructure | `agents/infraestrutura.md` | Network, availability, cost |
+| ![database](https://img.shields.io/badge/database-f472b6?style=flat-square) Database | `agents/database.md` | Protection, backup, passwords, changes without data loss |
+| ![infrastructure](https://img.shields.io/badge/infrastructure-f87171?style=flat-square) Infrastructure | `agents/infrastructure.md` | Network, availability, cost |
 | ![devops](https://img.shields.io/badge/devops-facc15?style=flat-square) DevOps | `agents/devops.md` | State, environments, pipelines, OIDC credentials |
-| ![desenvolvimento](https://img.shields.io/badge/desenvolvimento-2dd4bf?style=flat-square) Development | `agents/desenvolvimento.md` | What the app needs, modules, tests |
-| ![pesquisador](https://img.shields.io/badge/pesquisador-38bdf8?style=flat-square) Researcher | `agents/pesquisador.md` | Providers without a specialist (Cloudflare, Kubernetes...) |
+| ![development](https://img.shields.io/badge/development-2dd4bf?style=flat-square) Development | `agents/development.md` | What the app needs, modules, tests |
+| ![researcher](https://img.shields.io/badge/researcher-fbbf24?style=flat-square) Researcher | `agents/researcher.md` | Providers without a specialist (Cloudflare, Kubernetes...) |
 
 **Reviewers** (after validation passes)
 
 | Agent | File | Role |
 |---|---|---|
-| ![revisor-seguranca](https://img.shields.io/badge/revisor--seguranca-a3e635?style=flat-square) Security | `agents/revisor-seguranca.md` | Exposure, secrets in state, data loss |
-| ![revisor-simplicidade](https://img.shields.io/badge/revisor--simplicidade-d4a373?style=flat-square) Simplicity | `agents/revisor-simplicidade.md` | What can be removed, and whether the request was met |
-| ![revisor-arquitetura](https://img.shields.io/badge/revisor--arquitetura-e879f9?style=flat-square) Architecture | `agents/revisor-arquitetura.md` | Pillar-by-pillar check against Well-Architected (production) |
-| ![revisor-ciclo-de-vida](https://img.shields.io/badge/revisor--ciclo--de--vida-fbbf24?style=flat-square) Lifecycle | `agents/revisor-ciclo-de-vida.md` | What the plan will destroy or recreate (only with existing state or `destroy`/`replace`) |
-| ![desafiante-de-plano](https://img.shields.io/badge/desafiante--de--plano-f472b6?style=flat-square) Plan challenger | `agents/desafiante-de-plano.md` | Plan vs request, blind to the author's reasoning (only with a plan) |
+| ![security-reviewer](https://img.shields.io/badge/security--reviewer-a3e635?style=flat-square) Security | `agents/security-reviewer.md` | Exposure, secrets in state, data loss |
+| ![simplicity-reviewer](https://img.shields.io/badge/simplicity--reviewer-d4a373?style=flat-square) Simplicity | `agents/simplicity-reviewer.md` | What can be removed, and whether the request was met |
+| ![architecture-reviewer](https://img.shields.io/badge/architecture--reviewer-7c83ff?style=flat-square) Architecture | `agents/architecture-reviewer.md` | Pillar-by-pillar check against Well-Architected (production) |
+| ![lifecycle-reviewer](https://img.shields.io/badge/lifecycle--reviewer-4ade80?style=flat-square) Lifecycle | `agents/lifecycle-reviewer.md` | What the plan will destroy or recreate (only with existing state or `destroy`/`replace`) |
+| ![plan-challenger](https://img.shields.io/badge/plan--challenger-e879f9?style=flat-square) Plan challenger | `agents/plan-challenger.md` | Plan vs request, blind to the author's reasoning (only with a plan) |
 
 ## References
 

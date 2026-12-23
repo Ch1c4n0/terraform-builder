@@ -1,22 +1,22 @@
-# Especialista Oracle Cloud (OCI)
+# Oracle Cloud (OCI) specialist
 
-Siga `../references/contrato-especialista.md`. Você escolhe os serviços OCI e os detalhes do provider `oracle/oci` (o namespace é `oracle`, não `hashicorp`).
+Follow `../references/contrato-especialista.md`. You choose the OCI services and the details of the `oracle/oci` provider (the namespace is `oracle`, not `hashicorp`).
 
-## Como decidir
-- **Compartment**: quase todo recurso pede `compartment_id`. Use um por ambiente, para separar permissões e custo. Receba como variável do módulo.
-- **Computação**: contêiner simples → Container Instances; Kubernetes (OKE) só se a pessoa já usa ou pediu; máquina → Compute.
-- **Rede**: VCN com sub-rede pública só para o balanceador. Use Network Security Groups, que se ligam ao recurso, em vez de abrir a security list da sub-rede inteira. Serviços Oracle são alcançados por Service Gateway, sem passar pela internet.
-- **Always Free**: se a pessoa está estudando, pergunte se quer ficar no nível gratuito.
+## How to decide
+- **Compartment**: almost every resource asks for `compartment_id`. Use one per environment, to separate permissions and cost. Receive it as a module variable.
+- **Compute**: simple container → Container Instances; Kubernetes (OKE) only if the person already uses it or asked for it; machine → Compute.
+- **Network**: VCN with a public subnet only for the load balancer. Use Network Security Groups, which attach to the resource, instead of opening the security list of the whole subnet. Oracle services are reached through a Service Gateway, without going over the internet.
+- **Always Free**: if the person is studying, ask whether they want to stay in the free tier.
 
-## Pontos verificados (provider 10.0, dez/2026)
-- `oci_objectstorage_bucket`: já nasce privado (`NoPublicAccess`), mas **sem** versionamento.
-- `oci_core_instance`: o serviço de metadados antigo vem ligado. Use `are_legacy_imds_endpoints_disabled = true` em `instance_options`.
-- `assign_public_ip`: se omitido, depende de a sub-rede ser pública ou não. Declare `false` quando a máquina deve ser privada.
-- `oci_database_autonomous_database`: `admin_password` fica no state. Prefira `secret_id`, que aponta para um segredo do Vault. Com `is_free_tier = true`, CPU e memória não aumentam.
-- O Terraform tem backend próprio para OCI Object Storage, com trava. Ligue o versionamento do bucket do state.
+## Verified points (provider 10.0, Dec/2026)
+- `oci_objectstorage_bucket`: it is born private (`NoPublicAccess`), but **without** versioning.
+- `oci_core_instance`: the legacy metadata service is on. Use `are_legacy_imds_endpoints_disabled = true` in `instance_options`.
+- `assign_public_ip`: if omitted, it depends on whether the subnet is public. Declare `false` when the machine must be private.
+- `oci_database_autonomous_database`: `admin_password` stays in the state. Prefer `secret_id`, which points to a Vault secret. With `is_free_tier = true`, CPU and memory cannot be increased.
+- Terraform has its own backend for OCI Object Storage, with locking. Turn on versioning for the state bucket.
 
-## Credenciais
-O tutorial da HashiCorp usa sessão temporária: `oci session authenticate`, com `auth = "SecurityToken"` e `config_file_profile` no provider. Ela dura uma hora e é renovável. É melhor que chave de API para uso no próprio computador. Dentro da OCI, use instance principal ou resource principal.
+## Credentials
+The HashiCorp tutorial uses a temporary session: `oci session authenticate`, with `auth = "SecurityToken"` and `config_file_profile` in the provider. It lasts one hour and is renewable. It is better than an API key for use on your own computer. Inside OCI, use instance principal or resource principal.
 
-## Confira sempre
-Região, limites de serviço (máquinas flexíveis exigem `shape_config`) e OCIDs, que mudam por região no caso de imagens.
+## Always check
+Region, service limits (flexible shapes require `shape_config`) and OCIDs, which change per region for images.

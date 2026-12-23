@@ -26,7 +26,7 @@ O que você recebe:
 |---|---|
 | ✅ **Validação** | `fmt`, `init`, `validate`, `terraform test`, TFLint e Trivy, com as ferramentas instaladas ou pelo Docker |
 | 📁 **Organização** | Um arquivo `.tf` por recurso e uma pasta por ambiente (`dev`, `prd`) |
-| 🧠 **Especialistas** | Agentes de AWS, Azure, GCP, Oracle Cloud, Docker, banco de dados, infraestrutura, DevOps e desenvolvimento |
+| 🧠 **Especialistas** | Agentes de AWS, Azure, GCP, Oracle Cloud, Docker, banco de dados, infrastructure, DevOps e development |
 | 🏛️ **Well-Architected** | Frameworks da AWS, Azure e Google Cloud, aplicados no nível que o pedido exige |
 | 🔒 **Segurança** | Nunca roda `apply` nem `destroy`, não escreve segredos no código e informa com honestidade o que passou |
 
@@ -281,11 +281,11 @@ Duas formas de começar, as duas vindas do plugin:
 | `/terraform-builder:terraform-builder <pedido>` | A skill decide sozinha: pedido pequeno, sem agente; maior, de 2 a 4 especialistas e depois os revisores. |
 | `/terraform-builder:aws <pedido>` | Força o especialista `aws` como subagente, mesmo em pedido pequeno. |
 
-Há um comando por agente, com o mesmo nome do arquivo em `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `banco-de-dados`, `infraestrutura`, `devops`, `desenvolvimento`, `pesquisador`, e os revisores `revisor-seguranca`, `revisor-simplicidade`, `revisor-arquitetura`, `revisor-ciclo-de-vida` e `desafiante-de-plano`. Digite `/terraform-builder:` para ver a lista.
+Há um comando por agente, com o mesmo nome do arquivo em `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `database`, `infrastructure`, `devops`, `development`, `researcher`, e os revisores `security-reviewer`, `simplicity-reviewer`, `architecture-reviewer`, `lifecycle-reviewer` e `plan-challenger`. Digite `/terraform-builder:` para ver a lista.
 
 ```
 /terraform-builder:azure API em contêiner com PostgreSQL privado, pasta: api
-/terraform-builder:revisor-seguranca revise a pasta prod
+/terraform-builder:security-reviewer revise a pasta prod
 ```
 
 Os comandos ficam em `commands/` e só pedem à skill que chame aquele agente, então as regras da skill continuam valendo (validação, um autor só, a linha "Agentes" na entrega). Um `/terraform-builder` sozinho, mais curto, não está documentado pelo Claude Code; teste, e se não aparecer na lista, use o nome completo.
@@ -352,31 +352,31 @@ A cor de cada agente é a mesma que o Board mostra em **▸ Details** (ordem alf
 
 | Agente | Arquivo | Papel |
 |---|---|---|
-| ![aws](https://img.shields.io/badge/aws-7c83ff?style=flat-square) AWS | `agents/aws.md` | Escolha de serviços, armadilhas do provider, Well-Architected |
-| ![azure](https://img.shields.io/badge/azure-34d399?style=flat-square) Azure | `agents/azure.md` | Escolha de serviços, códigos do checklist (SE, RE, CO), guias por serviço |
+| ![aws](https://img.shields.io/badge/aws-34d399?style=flat-square) AWS | `agents/aws.md` | Escolha de serviços, armadilhas do provider, Well-Architected |
+| ![azure](https://img.shields.io/badge/azure-fb923c?style=flat-square) Azure | `agents/azure.md` | Escolha de serviços, códigos do checklist (SE, RE, CO), guias por serviço |
 | ![gcp](https://img.shields.io/badge/gcp-60a5fa?style=flat-square) Google Cloud | `agents/gcp.md` | Escolha de serviços, IAM, Cloud SQL, Well-Architected |
-| ![oci](https://img.shields.io/badge/oci-4ade80?style=flat-square) Oracle Cloud | `agents/oci.md` | Compartments, rede, Autonomous Database |
+| ![oci](https://img.shields.io/badge/oci-38bdf8?style=flat-square) Oracle Cloud | `agents/oci.md` | Compartments, rede, Autonomous Database |
 | ![docker](https://img.shields.io/badge/docker-a78bfa?style=flat-square) Docker | `agents/docker.md` | Contêineres locais, um jeito sem custo de aprender |
 
 **Áreas**
 
 | Agente | Arquivo | Papel |
 |---|---|---|
-| ![banco-de-dados](https://img.shields.io/badge/banco--de--dados-fb923c?style=flat-square) Banco de dados | `agents/banco-de-dados.md` | Proteção, backup, senhas, mudanças sem perder dados |
-| ![infraestrutura](https://img.shields.io/badge/infraestrutura-f87171?style=flat-square) Infraestrutura | `agents/infraestrutura.md` | Rede, disponibilidade, custo |
+| ![database](https://img.shields.io/badge/database-f472b6?style=flat-square) Banco de dados | `agents/database.md` | Proteção, backup, senhas, mudanças sem perder dados |
+| ![infrastructure](https://img.shields.io/badge/infrastructure-f87171?style=flat-square) Infraestrutura | `agents/infrastructure.md` | Rede, disponibilidade, custo |
 | ![devops](https://img.shields.io/badge/devops-facc15?style=flat-square) DevOps | `agents/devops.md` | State, ambientes, pipelines, credenciais OIDC |
-| ![desenvolvimento](https://img.shields.io/badge/desenvolvimento-2dd4bf?style=flat-square) Desenvolvimento | `agents/desenvolvimento.md` | O que a aplicação precisa, módulos, testes |
-| ![pesquisador](https://img.shields.io/badge/pesquisador-38bdf8?style=flat-square) Pesquisador | `agents/pesquisador.md` | Providers sem especialista (Cloudflare, Kubernetes...) |
+| ![development](https://img.shields.io/badge/development-2dd4bf?style=flat-square) Desenvolvimento | `agents/development.md` | O que a aplicação precisa, módulos, testes |
+| ![researcher](https://img.shields.io/badge/researcher-fbbf24?style=flat-square) Pesquisador | `agents/researcher.md` | Providers sem especialista (Cloudflare, Kubernetes...) |
 
 **Revisores** (depois que a validação passa)
 
 | Agente | Arquivo | Papel |
 |---|---|---|
-| ![revisor-seguranca](https://img.shields.io/badge/revisor--seguranca-a3e635?style=flat-square) Segurança | `agents/revisor-seguranca.md` | Exposição, segredos no state, perda de dados |
-| ![revisor-simplicidade](https://img.shields.io/badge/revisor--simplicidade-d4a373?style=flat-square) Simplicidade | `agents/revisor-simplicidade.md` | O que dá para remover e se o pedido foi atendido |
-| ![revisor-arquitetura](https://img.shields.io/badge/revisor--arquitetura-e879f9?style=flat-square) Arquitetura | `agents/revisor-arquitetura.md` | Conferência pilar por pilar contra o Well-Architected (produção) |
-| ![revisor-ciclo-de-vida](https://img.shields.io/badge/revisor--ciclo--de--vida-fbbf24?style=flat-square) Ciclo de vida | `agents/revisor-ciclo-de-vida.md` | O que o plan vai destruir ou recriar (só com state existente ou `destroy`/`replace`) |
-| ![desafiante-de-plano](https://img.shields.io/badge/desafiante--de--plano-f472b6?style=flat-square) Desafiante do plano | `agents/desafiante-de-plano.md` | Plano contra o pedido, sem ver o raciocínio do autor (só com plan) |
+| ![security-reviewer](https://img.shields.io/badge/security--reviewer-a3e635?style=flat-square) Segurança | `agents/security-reviewer.md` | Exposição, segredos no state, perda de dados |
+| ![simplicity-reviewer](https://img.shields.io/badge/simplicity--reviewer-d4a373?style=flat-square) Simplicidade | `agents/simplicity-reviewer.md` | O que dá para remover e se o pedido foi atendido |
+| ![architecture-reviewer](https://img.shields.io/badge/architecture--reviewer-7c83ff?style=flat-square) Arquitetura | `agents/architecture-reviewer.md` | Conferência pilar por pilar contra o Well-Architected (produção) |
+| ![lifecycle-reviewer](https://img.shields.io/badge/lifecycle--reviewer-4ade80?style=flat-square) Ciclo de vida | `agents/lifecycle-reviewer.md` | O que o plan vai destruir ou recriar (só com state existente ou `destroy`/`replace`) |
+| ![plan-challenger](https://img.shields.io/badge/plan--challenger-e879f9?style=flat-square) Desafiante do plano | `agents/plan-challenger.md` | Plano contra o pedido, sem ver o raciocínio do autor (só com plan) |
 
 ## Referências
 

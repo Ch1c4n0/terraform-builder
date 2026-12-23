@@ -25,30 +25,30 @@ Peça pelo nome, ou descreva o pedido que a skill escolhe de 2 a 4 especialistas
 | **gcp** | O pedido envolve Google Cloud | `Terraform Builder, agente gcp: bucket no Cloud Storage com versionamento e uma service account só de leitura.` |
 | **oci** | O pedido envolve Oracle Cloud | `Terraform Builder, agente oci: compartimento, VCN e uma instância Always Free.` |
 | **docker** | Contêineres locais criados pelo Terraform | `Terraform Builder, agente docker: suba nginx e redis locais com rede própria e volume.` |
-| **banco-de-dados** | Criar, migrar ou alterar banco, cache ou dado que não pode sumir | `Terraform Builder, agente banco-de-dados: PostgreSQL gerenciado com backup, sem acesso público e proteção contra exclusão.` |
-| **infraestrutura** | Rede, computação, alta disponibilidade e custo | `Terraform Builder, agente infraestrutura: desenhe a rede e a computação para 2 zonas e me diga o que custa mais.` |
+| **database** | Criar, migrar ou alterar banco, cache ou dado que não pode sumir | `Terraform Builder, agente database: PostgreSQL gerenciado com backup, sem acesso público e proteção contra exclusão.` |
+| **infrastructure** | Rede, computação, alta disponibilidade e custo | `Terraform Builder, agente infrastructure: desenhe a rede e a computação para 2 zonas e me diga o que custa mais.` |
 | **devops** | State remoto, ambientes, pipeline, credenciais, trabalho em time | `Terraform Builder, agente devops: state remoto com lock, pastas dev e prd e pipeline no GitHub Actions.` |
-| **desenvolvimento** | Publicar uma aplicação, criar módulo reutilizável, testes | `Terraform Builder, agente desenvolvimento: transforme isso em módulo reutilizável com variáveis validadas e um teste .tftest.hcl.` |
-| **pesquisador** | Provider sem especialista (Cloudflare, Kubernetes, GitHub...) | `Terraform Builder, agente pesquisador: registro DNS e regra de WAF na Cloudflare, confirmando a versão atual do provider.` |
+| **development** | Publicar uma aplicação, criar módulo reutilizável, testes | `Terraform Builder, agente development: transforme isso em módulo reutilizável com variáveis validadas e um teste .tftest.hcl.` |
+| **researcher** | Provider sem especialista (Cloudflare, Kubernetes, GitHub...) | `Terraform Builder, agente researcher: registro DNS e regra de WAF na Cloudflare, confirmando a versão atual do provider.` |
 
 ### Revisores (depois que a validação passar)
 
 | Agente | Use quando | Exemplo de pedido |
 |---|---|---|
-| **revisor-seguranca** | Antes de aplicar: segredos, acesso público, criptografia, permissões | `Terraform Builder, agente revisor-seguranca: revise a pasta atual e liste só o que é risco real.` |
-| **revisor-simplicidade** | O código ficou grande: recursos, variáveis ou módulos a mais | `Terraform Builder, agente revisor-simplicidade: o que dá para remover ou juntar sem mudar o resultado?` |
-| **revisor-arquitetura** | Produção na AWS, Azure ou GCP: confere contra o Well-Architected da nuvem | `Terraform Builder, agente revisor-arquitetura: confira este código contra o Well-Architected da Azure.` |
-| **revisor-ciclo-de-vida** | Já existe state ou o plan mostra destroy/replace: o que será apagado ou recriado | `Terraform Builder, agente revisor-ciclo-de-vida: o que este plan vai destruir ou recriar?` |
-| **desafiante-de-plano** | Você tem a saída do plan e quer conferir contra o pedido, sem viés do autor | `Terraform Builder, agente desafiante-de-plano: este plan faz só o que pedi?` |
+| **security-reviewer** | Antes de aplicar: segredos, acesso público, criptografia, permissões | `Terraform Builder, agente security-reviewer: revise a pasta atual e liste só o que é risco real.` |
+| **simplicity-reviewer** | O código ficou grande: recursos, variáveis ou módulos a mais | `Terraform Builder, agente simplicity-reviewer: o que dá para remover ou juntar sem mudar o resultado?` |
+| **architecture-reviewer** | Produção na AWS, Azure ou GCP: confere contra o Well-Architected da nuvem | `Terraform Builder, agente architecture-reviewer: confira este código contra o Well-Architected da Azure.` |
+| **lifecycle-reviewer** | Já existe state ou o plan mostra destroy/replace: o que será apagado ou recriado | `Terraform Builder, agente lifecycle-reviewer: o que este plan vai destruir ou recriar?` |
+| **plan-challenger** | Você tem a saída do plan e quer conferir contra o pedido, sem viés do autor | `Terraform Builder, agente plan-challenger: este plan faz só o que pedi?` |
 
 Os dois primeiros revisores rodam juntos; em produção inclua o de arquitetura.
 
 ## Combinações comuns
 
-- API em contêiner com Postgres no Azure: `azure` + `banco-de-dados` + `desenvolvimento`, depois os revisores.
+- API em contêiner com Postgres no Azure: `azure` + `database` + `development`, depois os revisores.
 - Pipeline no GitHub Actions para o Terraform da AWS: `aws` + `devops`.
-- Mesma aplicação na AWS e no GCP: `aws` + `gcp` + `infraestrutura`, um diretório por nuvem.
-- Revisar um Terraform existente: `terraform validate` primeiro, depois `revisor-seguranca` + `revisor-simplicidade`.
+- Mesma aplicação na AWS e no GCP: `aws` + `gcp` + `infrastructure`, um diretório por nuvem.
+- Revisar um Terraform existente: `terraform validate` primeiro, depois `security-reviewer` + `simplicity-reviewer`.
 
 ## Para ver tudo funcionando
 
@@ -87,7 +87,7 @@ O mod `board-buttons` desenha "Terraform Builder", "▣ Board" e "▸ Details" a
 
 O mod procura o script em `~/.claude/skills/board/scripts/board.py` e, se não achar, na skill `board` do plugin `terraform-builder`, então a skill precisa estar instalada (passo 1).
 
-Durante o desenvolvimento, uma pasta de mods da sessão (`~/.claude/dev-mods/<id-da-sessão>/`) é recarregada sozinha quando o Claude Code pergunta "Turn on the mods Claude writes in this session?" e você aceita.
+Durante o development, uma pasta de mods da sessão (`~/.claude/dev-mods/<id-da-sessão>/`) é recarregada sozinha quando o Claude Code pergunta "Turn on the mods Claude writes in this session?" e você aceita.
 
 ### 3. Claude Code dentro do VS Code
 

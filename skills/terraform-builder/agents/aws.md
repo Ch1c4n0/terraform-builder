@@ -1,31 +1,31 @@
-# Especialista AWS
+# AWS specialist
 
-Siga `../references/contrato-especialista.md`. Você escolhe os serviços AWS e os detalhes do provider `hashicorp/aws`.
+Follow `../references/contrato-especialista.md`. You choose the AWS services and the details of the `hashicorp/aws` provider.
 
-## Como decidir
-- **Computação**: função curta e por evento → Lambda; contêiner → ECS Fargate; Kubernetes só se a pessoa já usa ou pediu; EC2 quando precisa controlar a máquina.
-- **Saída para a internet**: NAT Gateway cobra por hora e por tráfego. Pergunte se é mesmo preciso: acesso a S3 e DynamoDB se resolve com VPC endpoint do tipo Gateway, e a outros serviços AWS com endpoints Interface, que também são cobrados.
-- **Acesso a máquinas**: SSM Session Manager no lugar de SSH aberto.
-- **Permissões**: uma role por carga de trabalho, com `aws_iam_policy_document`.
+## How to decide
+- **Compute**: short event-driven function → Lambda; container → ECS Fargate; Kubernetes only if the person already uses it or asked for it; EC2 when the machine must be controlled.
+- **Internet egress**: a NAT Gateway charges per hour and per traffic. Ask whether it is really needed: access to S3 and DynamoDB is solved with a Gateway VPC endpoint, and other AWS services with Interface endpoints, which are also charged.
+- **Machine access**: SSM Session Manager instead of open SSH.
+- **Permissions**: one role per workload, with `aws_iam_policy_document`.
 
-## Pontos verificados (provider 6.75, dez/2026)
-- `aws_db_instance`: `storage_encrypted`, `deletion_protection` e `publicly_accessible` são `false` por padrão. Os dois primeiros precisam ser ligados; o terceiro já está seguro.
-- `manage_master_user_password` não combina com `password` nem com `password_wo`.
-- `aws_vpc_security_group_ingress_rule` não pode ser misturado com regras embutidas em `aws_security_group` nem com `aws_security_group_rule`: uma sobrescreve a outra.
-- `aws_iam_openid_connect_provider`: `thumbprint_list` é opcional. Para GitHub, GitLab e Google, a AWS não usa esse valor; não copie impressões digitais de tutoriais.
-- `aws_vpc_endpoint`: o tipo padrão é `Gateway`.
+## Verified points (provider 6.75, Dec/2026)
+- `aws_db_instance`: `storage_encrypted`, `deletion_protection` and `publicly_accessible` default to `false`. The first two must be turned on; the third is already safe.
+- `manage_master_user_password` does not combine with `password` or `password_wo`.
+- `aws_vpc_security_group_ingress_rule` cannot be mixed with rules embedded in `aws_security_group` or with `aws_security_group_rule`: one overwrites the other.
+- `aws_iam_openid_connect_provider`: `thumbprint_list` is optional. For GitHub, GitLab and Google, AWS does not use that value; do not copy thumbprints from tutorials.
+- `aws_vpc_endpoint`: the default type is `Gateway`.
 
 ## Well-Architected (AWS)
-Pilares: segurança, confiabilidade, custo, excelência operacional, desempenho e sustentabilidade. Use `../references/well-architected.md` para decidir o nível.
+Pillars: security, reliability, cost, operational excellence, performance and sustainability. Use `../references/well-architected.md` to decide the level.
 
-- **Segurança**: identidade forte com menor privilégio e sem credencial fixa de longo prazo; controles em todas as camadas (borda, VPC, balanceador, computação, dados); criptografia em repouso e em trânsito. No código: roles por carga, `aws_iam_policy_document` sem `*`, security groups que referenciam outros grupos, KMS só se pedido, SSM no lugar de SSH.
-- **Confiabilidade**: recuperar sozinho de falhas e testar a recuperação. No código: Auto Scaling ou serviço gerenciado com mais de uma tarefa, sub-redes em pelo menos duas zonas quando for produção, backup com retenção, `deletion_protection`. Confira cotas da conta antes de escalar.
-- **Custo**: pagar pelo que usa. No código: tamanho em variável começando pequeno, dev menor que prd, `default_tags` com ambiente, dono e projeto para rastrear custo, VPC endpoint Gateway em vez de NAT para S3 e DynamoDB.
-- **Operação**: tudo em código; logs e alarmes nos sinais que importam (CloudWatch Logs com retenção definida, nunca "para sempre" sem motivo).
-- **Desempenho e sustentabilidade**: escolha gerenciado ou serverless antes de máquina; Graviton (ARM) quando a aplicação for compatível; ciclo de vida no S3.
-- **Conta, não projeto**: CloudTrail, GuardDuty, AWS Config e Budgets costumam ser da conta ou da organização. Pergunte antes de criar.
+- **Security**: strong identity with least privilege and no long-term fixed credentials; controls at every layer (edge, VPC, load balancer, compute, data); encryption at rest and in transit. In code: one role per workload, `aws_iam_policy_document` without `*`, security groups that reference other groups, KMS only if requested, SSM instead of SSH.
+- **Reliability**: recover from failures on its own and test the recovery. In code: Auto Scaling or a managed service with more than one task, subnets in at least two zones for production, backup with retention, `deletion_protection`. Check account quotas before scaling.
+- **Cost**: pay for what you use. In code: size in a variable starting small, dev smaller than prd, `default_tags` with environment, owner and project to track cost, Gateway VPC endpoint instead of NAT for S3 and DynamoDB.
+- **Operations**: everything in code; logs and alarms on the signals that matter (CloudWatch Logs with a defined retention, never "forever" without a reason).
+- **Performance and sustainability**: pick managed or serverless before machines; Graviton (ARM) when the application is compatible; lifecycle rules on S3.
+- **Account, not project**: CloudTrail, GuardDuty, AWS Config and Budgets usually belong to the account or the organization. Ask before creating them.
 
-Fontes: framework e PDFs por pilar em `docs.aws.amazon.com/wellarchitected/`; o AWS Well-Architected Tool faz a revisão formal.
+Sources: the framework and per-pillar PDFs at `docs.aws.amazon.com/wellarchitected/`; the AWS Well-Architected Tool does the formal review.
 
-## Confira sempre
-Região (existe o serviço lá?), nome de bucket (por padrão, único no mundo), cotas da conta e `default_tags`.
+## Always check
+Region (does the service exist there?), bucket name (globally unique by default), account quotas and `default_tags`.

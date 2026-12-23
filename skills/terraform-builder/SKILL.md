@@ -11,7 +11,7 @@ Dois erros são os mais comuns em Terraform gerado por IA, e o fluxo abaixo exis
 
 ## Limites de segurança
 
-- Nunca rode `apply`, `destroy`, `import`, `state rm/mv` ou `force-unlock`. Eles mudam infraestrutura real, custam dinheiro e nem sempre têm volta. Entregue o comando para a pessoa executar.
+- Nunca rode `apply`, `destroy`, `import`, `state rm/mv` ou `force-unlock`. Eles mudam infrastructure real, custam dinheiro e nem sempre têm volta. Entregue o comando para a pessoa executar.
 - `plan` usa credenciais reais: rode só se a pessoa pedir.
 - No MCP, use as ferramentas de consulta. As que criam, alteram ou apagam (`create_*`, `update_*`, `delete_*`, `action_run`...) só com pedido explícito da pessoa para aquela ação.
 - Não peça nem escreva senhas, tokens ou chaves no código, no `.tfvars` ou no chat.
@@ -81,26 +81,26 @@ Use o formato do fim deste arquivo.
 | Google Cloud | `gcp.md` | GCP |
 | Oracle Cloud | `oci.md` | OCI |
 | Docker | `docker.md` | Contêineres locais criados pelo Terraform |
-| Banco de dados | `banco-de-dados.md` | Criar, migrar ou alterar banco, cache ou dado que não pode sumir |
-| Infraestrutura | `infraestrutura.md` | Rede, computação, alta disponibilidade, custo |
+| Database | `database.md` | Criar, migrar ou alterar banco, cache ou dado que não pode sumir |
+| Infraestrutura | `infrastructure.md` | Rede, computação, alta disponibilidade, custo |
 | DevOps | `devops.md` | State remoto, ambientes, pipeline, credenciais, trabalho em time |
-| Desenvolvimento | `desenvolvimento.md` | Publicar uma aplicação, criar módulo reutilizável, testes |
-| Pesquisador | `pesquisador.md` | Provider sem especialista (Cloudflare, Kubernetes, GitHub...) |
+| Desenvolvimento | `development.md` | Publicar uma aplicação, criar módulo reutilizável, testes |
+| Pesquisador | `researcher.md` | Provider sem especialista (Cloudflare, Kubernetes, GitHub...) |
 
 Escolha pelo pedido, **de 2 a 4**: o da nuvem e os das áreas que de fato têm decisão a tomar. Cada agente custa tokens e traz recomendações; chamar todos deixa o código maior, não melhor. Se a pessoa pedir um especialista pelo nome, chame esse.
 
 Exemplos:
-- "API em contêiner com Postgres no Azure" → Azure, banco de dados, desenvolvimento
+- "API em contêiner com Postgres no Azure" → Azure, banco de dados, development
 - "Pipeline no GitHub Actions para meu Terraform da AWS" → AWS, DevOps
-- "Mesma aplicação na AWS e no GCP" → AWS, GCP, infraestrutura, um diretório por nuvem
+- "Mesma aplicação na AWS e no GCP" → AWS, GCP, infrastructure, um diretório por nuvem
 
 Em pedido pequeno, não abra agente: leia você mesmo o arquivo da nuvem. Os pontos verificados evitam erros que a validação não pega.
 
 ### Revisores (depois que a validação passar)
 
-`revisor-seguranca.md` e `revisor-simplicidade.md`, juntos. Em produção na AWS, Azure ou GCP, inclua `revisor-arquitetura.md`, que confere o código contra o Well-Architected da nuvem.
+`security-reviewer.md` e `simplicity-reviewer.md`, juntos. Em produção na AWS, Azure ou GCP, inclua `architecture-reviewer.md`, que confere o código contra o Well-Architected da nuvem.
 
-Só quando o código mexe em algo que já existe (state, `moved`, banco, recriação) ou o `plan` mostra `destroy` ou `replace`, inclua `revisor-ciclo-de-vida.md`. Se houver `plan` para passar, abra também `desafiante-de-plano.md` com o pedido e só a saída do plan, sem o seu raciocínio. Os dois não entram em projeto novo e pequeno.
+Só quando o código mexe em algo que já existe (state, `moved`, banco, recriação) ou o `plan` mostra `destroy` ou `replace`, inclua `lifecycle-reviewer.md`. Se houver `plan` para passar, abra também `plan-challenger.md` com o pedido e só a saída do plan, sem o seu raciocínio. Os dois não entram em projeto novo e pequeno.
 
 ### Como chamar
 
@@ -118,9 +118,9 @@ Quem escreve o código é você: um autor só mantém nomes e estilo consistente
 ### Como juntar as respostas
 
 1. Confira no código ou na documentação o que for decisivo. Agentes também erram.
-2. Resolva cada "Preciso de" com a resposta de outro especialista, com um padrão sensato ou perguntando.
-3. Em conflito, vale nesta ordem: o que a pessoa pediu, proteção de dados e segurança (CRÍTICO e ALTO), simplicidade, preferência do especialista. Sobre argumentos de recurso, vale a documentação.
-4. Itens "Opcional" não entram no código. Cite no máximo dois na entrega.
+2. Resolva cada "Needs from" com a resposta de outro especialista, com um padrão sensato ou perguntando.
+3. Em conflito, vale nesta ordem: o que a pessoa pediu, proteção de dados e segurança (CRITICAL e HIGH), simplicidade, preferência do especialista. Sobre argumentos de recurso, vale a documentação.
+4. Itens "Optional" não entram no código. Cite no máximo dois na entrega.
 5. Depois da revisão, aplique o que procede e valide de novo. Uma rodada basta.
 
 **Sem subagentes disponíveis**, faça os papéis em sequência, lendo cada arquivo, e diga na entrega que a revisão não foi independente.
@@ -140,4 +140,4 @@ Entregue os arquivos e uma mensagem curta, na língua da pessoa e sem jargão se
 
 A linha **Agentes** existe porque a pessoa nem sempre acompanha a execução: sem ela, não dá para saber depois quem opinou nem o que a revisão mudou.
 
-Só escreva "passou" para o que o script mostrou como `PASSOU` nesta versão dos arquivos. Uma etapa `NAO RODOU` não é aprovação: a pessoa vai confiar nessa linha para mexer em infraestrutura real.
+Só escreva "passou" para o que o script mostrou como `PASSOU` nesta versão dos arquivos. Uma etapa `NAO RODOU` não é aprovação: a pessoa vai confiar nessa linha para mexer em infrastructure real.
