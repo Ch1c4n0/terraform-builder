@@ -26,7 +26,7 @@ O que você recebe:
 |---|---|
 | ✅ **Validação** | `fmt`, `init`, `validate`, `terraform test`, TFLint e Trivy, com as ferramentas instaladas ou pelo Docker |
 | 📁 **Organização** | Um arquivo `.tf` por recurso e uma pasta por ambiente (`dev`, `prd`) |
-| 🧠 **Especialistas** | Agentes de AWS, Azure, GCP, Oracle Cloud, Docker, banco de dados, infraestrutura, DevOps e desenvolvimento |
+| 🧠 **Especialistas** | Agentes de AWS, Azure, GCP, Oracle Cloud, Docker, banco de dados, infrastructure, DevOps e development |
 | 🏛️ **Well-Architected** | Frameworks da AWS, Azure e Google Cloud, aplicados no nível que o pedido exige |
 | 🔒 **Segurança** | Nunca roda `apply` nem `destroy`, não escreve segredos no código e informa com honestidade o que passou |
 
@@ -254,9 +254,41 @@ Para usar o HCP Terraform ou o servidor remoto, rode `/mcp add` dentro do `copil
 
 ## Board (painel de uso)
 
-`skills/board` vem junto com o plugin: rode `/board` no Claude Code e abre uma página local com tokens, custo, threads, plan/apply/validate, telemetria dos 13 agentes especialistas e a conclusão final de cada projeto. Só conta sessões em que esta skill foi usada. Tudo roda local (Python 3, sem pacotes).
+`skills/board` vem junto com o plugin: rode `/board` no Claude Code e abre uma página local com tokens, custo, threads, plan/apply/validate, telemetria dos 15 agentes e a conclusão final de cada projeto. Só conta sessões em que esta skill foi usada. Tudo roda local (Python 3, sem pacotes).
 
 Os extras opcionais ficam em `board/`: botões no terminal do Claude Code (`board/mod`), extensão para a barra de status do VS Code (`board/vscode`) e skill do GitHub Copilot CLI (`board/copilot`, uso em AIU). Os passos de instalação estão em [skills/board/README.md](skills/board/README.md).
+
+### Mostrar os botões nos chats do Claude Code
+
+Os botões **Terraform Builder**, **▣ Board** e **▸ Details** aparecem acima do prompt no terminal do Claude Code e no painel do Claude Code no VS Code. Eles vêm do mod `board-buttons`, publicado no mesmo marketplace da skill, então dois comandos instalam tudo (sem copiar pasta e sem variável de ambiente):
+
+```
+/plugin marketplace add Ch1c4n0/terraform-builder
+/plugin install terraform-builder@terraform-builder
+/plugin install board-buttons@terraform-builder
+```
+
+Depois rode `/reload-plugins` (ou reinicie) e abra um chat novo. **▣ Board** abre o painel no navegador e **▸ Details** mostra os agentes (o que está rodando fica colorido e com "trabalhando"). Um seletor `off / lite / full / ultra` ao lado deles é de outro plugin (ponytail), não deste mod.
+
+**Os botões não aparecem?** O mod precisa de Python 3 no PATH (`python`) e do plugin `terraform-builder` instalado. Confira com `claude plugin list`. Se o Claude perguntar "Turn on the mods Claude writes in this session?", aceite. Se nada funcionar, use `/board`. Para instalar à mão a partir de um clone, veja [skills/board/README.md](skills/board/README.md).
+
+### Chamar um agente pelo nome
+
+Duas formas de começar, as duas vindas do plugin:
+
+| Você digita | O que acontece |
+|---|---|
+| `/terraform-builder:terraform-builder <pedido>` | A skill decide sozinha: pedido pequeno, sem agente; maior, de 2 a 4 especialistas e depois os revisores. |
+| `/terraform-builder:aws <pedido>` | Força o especialista `aws` como subagente, mesmo em pedido pequeno. |
+
+Há um comando por agente, com o mesmo nome do arquivo em `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `database`, `infrastructure`, `devops`, `development`, `researcher`, e os revisores `security-reviewer`, `simplicity-reviewer`, `architecture-reviewer`, `lifecycle-reviewer` e `plan-challenger`. Digite `/terraform-builder:` para ver a lista.
+
+```
+/terraform-builder:azure API em contêiner com PostgreSQL privado, pasta: api
+/terraform-builder:security-reviewer revise a pasta prod
+```
+
+Os comandos ficam em `commands/` e só pedem à skill que chame aquele agente, então as regras da skill continuam valendo (validação, um autor só, a linha "Agentes" na entrega). Um `/terraform-builder` sozinho, mais curto, não está documentado pelo Claude Code; teste, e se não aparecer na lista, use o nome completo.
 
 ## Exemplos de uso
 
@@ -296,6 +328,8 @@ Para usar:         comandos init, plan e apply, começando por dev
 
 ## Como funciona
 
+A skill, os agentes e os scripts são escritos em inglês para o plugin funcionar em qualquer lugar. Ela responde na língua do seu pedido: peça em português e a entrega volta em português. Este arquivo é a versão em português do `README.md`.
+
 ```
 Entender → Escolher o tamanho → Pesquisar → Organizar → Escrever → Validar → Revisar → Entregar
 ```
@@ -314,33 +348,37 @@ Entender → Escolher o tamanho → Pesquisar → Organizar → Escrever → Val
 > Os caminhos abaixo são relativos a `skills/terraform-builder/`.
 Agentes são instruções para subagentes. Os especialistas **só opinam**: um único autor escreve o código, o que mantém nomes e estilo consistentes. A skill chama só os que importam para o pedido, porque cada agente gasta tokens e tende a acrescentar coisas.
 
+A cor de cada agente é a mesma que o Board mostra em **▸ Details** (ordem alfabética do nome do arquivo).
+
 **Nuvens e plataformas**
 
 | Agente | Arquivo | Papel |
 |---|---|---|
-| AWS | `agents/aws.md` | Escolha de serviços, armadilhas do provider, Well-Architected |
-| Azure | `agents/azure.md` | Escolha de serviços, códigos do checklist (SE, RE, CO), guias por serviço |
-| Google Cloud | `agents/gcp.md` | Escolha de serviços, IAM, Cloud SQL, Well-Architected |
-| Oracle Cloud | `agents/oci.md` | Compartments, rede, Autonomous Database |
-| Docker | `agents/docker.md` | Contêineres locais, um jeito sem custo de aprender |
+| ![aws](https://img.shields.io/badge/aws-34d399?style=flat-square) AWS | `agents/aws.md` | Escolha de serviços, armadilhas do provider, Well-Architected |
+| ![azure](https://img.shields.io/badge/azure-fb923c?style=flat-square) Azure | `agents/azure.md` | Escolha de serviços, códigos do checklist (SE, RE, CO), guias por serviço |
+| ![gcp](https://img.shields.io/badge/gcp-60a5fa?style=flat-square) Google Cloud | `agents/gcp.md` | Escolha de serviços, IAM, Cloud SQL, Well-Architected |
+| ![oci](https://img.shields.io/badge/oci-38bdf8?style=flat-square) Oracle Cloud | `agents/oci.md` | Compartments, rede, Autonomous Database |
+| ![docker](https://img.shields.io/badge/docker-a78bfa?style=flat-square) Docker | `agents/docker.md` | Contêineres locais, um jeito sem custo de aprender |
 
 **Áreas**
 
 | Agente | Arquivo | Papel |
 |---|---|---|
-| Banco de dados | `agents/banco-de-dados.md` | Proteção, backup, senhas, mudanças sem perder dados |
-| Infraestrutura | `agents/infraestrutura.md` | Rede, disponibilidade, custo |
-| DevOps | `agents/devops.md` | State, ambientes, pipelines, credenciais OIDC |
-| Desenvolvimento | `agents/desenvolvimento.md` | O que a aplicação precisa, módulos, testes |
-| Pesquisador | `agents/pesquisador.md` | Providers sem especialista (Cloudflare, Kubernetes...) |
+| ![database](https://img.shields.io/badge/database-f472b6?style=flat-square) Banco de dados | `agents/database.md` | Proteção, backup, senhas, mudanças sem perder dados |
+| ![infrastructure](https://img.shields.io/badge/infrastructure-f87171?style=flat-square) Infraestrutura | `agents/infrastructure.md` | Rede, disponibilidade, custo |
+| ![devops](https://img.shields.io/badge/devops-facc15?style=flat-square) DevOps | `agents/devops.md` | State, ambientes, pipelines, credenciais OIDC |
+| ![development](https://img.shields.io/badge/development-2dd4bf?style=flat-square) Desenvolvimento | `agents/development.md` | O que a aplicação precisa, módulos, testes |
+| ![researcher](https://img.shields.io/badge/researcher-fbbf24?style=flat-square) Pesquisador | `agents/researcher.md` | Providers sem especialista (Cloudflare, Kubernetes...) |
 
 **Revisores** (depois que a validação passa)
 
 | Agente | Arquivo | Papel |
 |---|---|---|
-| Segurança | `agents/revisor-seguranca.md` | Exposição, segredos no state, perda de dados |
-| Simplicidade | `agents/revisor-simplicidade.md` | O que dá para remover e se o pedido foi atendido |
-| Arquitetura | `agents/revisor-arquitetura.md` | Conferência pilar por pilar contra o Well-Architected (produção) |
+| ![security-reviewer](https://img.shields.io/badge/security--reviewer-a3e635?style=flat-square) Segurança | `agents/security-reviewer.md` | Exposição, segredos no state, perda de dados |
+| ![simplicity-reviewer](https://img.shields.io/badge/simplicity--reviewer-d4a373?style=flat-square) Simplicidade | `agents/simplicity-reviewer.md` | O que dá para remover e se o pedido foi atendido |
+| ![architecture-reviewer](https://img.shields.io/badge/architecture--reviewer-7c83ff?style=flat-square) Arquitetura | `agents/architecture-reviewer.md` | Conferência pilar por pilar contra o Well-Architected (produção) |
+| ![lifecycle-reviewer](https://img.shields.io/badge/lifecycle--reviewer-4ade80?style=flat-square) Ciclo de vida | `agents/lifecycle-reviewer.md` | O que o plan vai destruir ou recriar (só com state existente ou `destroy`/`replace`) |
+| ![plan-challenger](https://img.shields.io/badge/plan--challenger-e879f9?style=flat-square) Desafiante do plano | `agents/plan-challenger.md` | Plano contra o pedido, sem ver o raciocínio do autor (só com plan) |
 
 ## Referências
 
@@ -348,14 +386,14 @@ Carregadas só quando necessário, para economizar contexto.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `references/boas-praticas.md` | Regras de código enxuto, arquivos, versões, nomes, `count` ou `for_each`, `moved` |
-| `references/seguranca.md` | Rede, IAM, segredos (`sensitive`, write-only ou gerenciado), padrões por nuvem |
-| `references/organizacao.md` | Arquivos por recurso, pastas por ambiente, state separado por ambiente |
+| `references/best-practices.md` | Regras de código enxuto, arquivos, versões, nomes, `count` ou `for_each`, `moved` |
+| `references/security.md` | Rede, IAM, segredos (`sensitive`, write-only ou gerenciado), padrões por nuvem |
+| `references/organization.md` | Arquivos por recurso, pastas por ambiente, state separado por ambiente |
 | `references/well-architected.md` | Quanto aplicar de cada pilar e o que vira código |
-| `references/testes.md` | `terraform test` com `mock_provider`, sem conta na nuvem e sem custo |
+| `references/testing.md` | `terraform test` com `mock_provider`, sem conta na nuvem e sem custo |
 | `references/mcp.md` | Ordem de consultas no Terraform MCP Server, com alternativa sem ele |
-| `references/fontes-oficiais.md` | Fontes oficiais: developer.hashicorp.com, tutoriais de início, frameworks |
-| `references/contrato-especialista.md` | Formato de resposta comum a todos os especialistas |
+| `references/official-sources.md` | Fontes oficiais: developer.hashicorp.com, tutoriais de início, frameworks |
+| `references/specialist-contract.md` | Formato de resposta comum a todos os especialistas |
 
 ## Scripts
 
@@ -365,7 +403,7 @@ Python puro, sem bibliotecas externas.
 |---|---|---|
 | `validate.py` | Valida sem criar recursos nem usar credenciais da nuvem; `--only trivy` reconfere uma etapa só; lista alertas silenciados | `python3 scripts/validate.py meu-projeto` |
 | `scaffold.py` | Cria as pastas de módulo e ambientes; nunca sobrescreve | `python3 scripts/scaffold.py loja --provider aws --region sa-east-1 --envs dev,prd --files vpc,rds` |
-| `organize.py` | Separa um `main.tf` grande em um arquivo por recurso; mostra a prévia e guarda cópia | `python3 scripts/organize.py meu-projeto --write` |
+| `organize.py` | Separa um `main.tf` grande em um arquivo por recurso (o `main.tf` fica só com `terraform` e o provider); mostra a prévia e guarda cópia | `python3 scripts/organize.py meu-projeto --write` |
 | `check_structure.py` | Acha ambientes com o mesmo state, versões diferentes, provider dentro de módulo | `python3 scripts/check_structure.py meu-projeto` |
 | `registry.py` | Últimas versões e documentação do Terraform Registry | `python3 scripts/registry.py docs aws s3_bucket` |
 | `hcl_blocks.py` | Lê a estrutura de blocos dos `.tf`; usado pelos outros scripts | — |
@@ -382,9 +420,34 @@ loja/
 │   ├── vpc.tf
 │   └── rds.tf
 └── environments/
-    ├── dev/            só os valores de dev e o state dele
-    └── prd/            só os valores de prd e o state dele
+    ├── dev/            main.tf (só terraform + provider) + app.tf (chama o módulo com os valores de dev)
+    └── prd/            os mesmos arquivos, com os valores de prd e state próprio
 ```
+
+A regra é sempre a mesma: **o `main.tf` é sempre o provider** (o bloco `terraform` com as versões e o bloco `provider`, sem `terraform.tf` nem `providers.tf`); cada recurso vai para o arquivo do seu serviço (`s3.tf`, `rds.tf`), mesmo em pedido pequeno, e cada chamada de módulo para `<módulo>.tf`. O `check_structure.py` avisa quando um recurso fica no `main.tf`.
+
+## Hooks
+
+O plugin traz hooks em `hooks/hooks.json` que rodam sozinhos (Python 3, sem pacotes; sem Python eles não fazem nada). Eles protegem o projeto enquanto o Claude trabalha e não barram nada fora do assunto: só agem em comandos Terraform, arquivos `.tf` e projetos Terraform. Qualquer erro inesperado de um hook é ignorado.
+
+| Hook | Evento | O que faz |
+|---|---|---|
+| **Formatar** | Depois de editar `.tf` ou `.tfvars` | Roda `terraform fmt` (ou `tofu fmt`) no arquivo. Pula se nenhum dos dois estiver instalado. |
+| **Validar** | Depois de editar `.tf` | Roda `terraform validate` naquela pasta, só se ela já foi inicializada (existe `.terraform/`), e devolve o erro ao Claude para corrigir na hora. |
+| **Segredo no código** | Depois de editar `.tf`, `.tfvars` ou `.tf.json` | Procura chaves da AWS, chaves privadas, tokens do GitHub e valores literais em campos `password`, `secret`, `token`, `api_key`. Informa a linha, nunca o valor. Coloque `# tf-hooks: ignore` na linha que você já conferiu. |
+| **Comando perigoso** | Antes de um comando Bash | **Bloqueia** `destroy`, `apply -destroy`, `apply -auto-approve`, `force-unlock`, `state rm` e `state push`. **Pergunta a você** antes de `apply`, `import`, `taint`, `untaint`, `state mv` e `workspace delete`. Vale para `terraform`, `tofu`, `terraform.exe`, `docker run hashicorp/terraform` e `bash -c "..."`. Texto que só cita o comando (`echo`, `git commit -m`) passa. |
+| **Guarda do commit** | Antes de `git add` e `git commit` | **Bloqueia** state (`*.tfstate*`) e `.terraform/`. **Pergunta** para `*.tfvars` e `.env`. Olha também o que `git add -A`, `git add .` e `commit -a` incluiriam. `.terraform.lock.hcl` e arquivos `*.example` passam. |
+| **Arquivos protegidos** | Antes de editar ou ler | **Bloqueia** editar state, `.terraform/` e `.terraform.lock.hcl` (use `terraform init -upgrade`). **Pergunta** antes de ler state, `.tfvars` e `.env`, que colocariam segredo no contexto. |
+| **Contexto** | Início da sessão, retomada e depois da compactação | Em projeto Terraform, informa ao Claude a versão do Terraform, se há Docker, quais pastas têm `.tf` e as regras de segurança. Como roda também depois da compactação, as regras não se perdem em sessão longa. |
+| **Não terminar com erro** | Quando o Claude para | Se o último `terraform validate` falhou, barra o fim uma vez e pede para corrigir ou dizer que não foi validado. |
+| **Avisar** | Quando o Claude para | Notificação na área de trabalho (Windows, macOS com `osascript`, Linux com `notify-send`) em projetos Terraform. |
+| **Registrar agentes** | Quando um subagente termina | Grava agente, sessão e hora em `~/.claude/terraform-builder/subagents.jsonl`. O Board ainda não lê esse arquivo. |
+
+**Desligar um:** `/hooks` lista todos, ou desative o plugin. Para usar sem o plugin, copie `hooks/` e chame `hooks/run.sh <nome>` no seu `settings.json`.
+
+**Limites:** o guarda de comandos lê o texto do comando. Ele não enxerga um comando escondido num script (`./deploy.sh`) ou montado com variáveis, então é uma rede de segurança, não uma barreira. Para isso, use credenciais sem permissão de destruir. Testado no Windows com Git Bash; instalado por `/plugin install`, a chamada `sh ${CLAUDE_PLUGIN_ROOT}/hooks/run.sh` ainda não foi testada no macOS e no Linux.
+
+Teste: `python hooks/test_tf_hooks.py` (precisa de `sh` e `git`).
 
 ## Testes (evals)
 

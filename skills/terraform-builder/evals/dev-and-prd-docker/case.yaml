@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dev-and-prd-docker
+expected_outcome: |
+  Project with a single module and dev and prd folders, using the Docker provider, with no conflict between environments.

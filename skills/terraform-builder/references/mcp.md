@@ -1,47 +1,47 @@
-# Pesquisa com o Terraform MCP Server
+# Research with the Terraform MCP Server
 
-Os nomes das ferramentas podem aparecer com prefixo, por exemplo `mcp__terraform__search_provider_docs`.
+Tool names may appear with a prefix, for example `mcp__terraform__search_provider_docs`.
 
-## Ordem das consultas
+## Order of queries
 
-1. `get_latest_provider_version`: descobre a versão atual. Se o projeto já fixa uma versão, pesquise nela, não na última.
-2. `get_provider_capabilities`: visão geral do que o provider oferece. Só se você não souber qual recurso usar.
-3. `search_provider_docs`: acha a página e devolve o `provider_doc_id`. Passe:
-   - `provider_name` (ex.: `aws`) e `provider_namespace` (ex.: `hashicorp`)
-   - `service_slug`: uma palavra (ex.: `s3`, `rds`)
-   - `provider_document_type`: `resources`, `data-sources`, `functions`, `guides`, `overview`, `actions` ou `list-resources`
-   - `provider_version`: opcional
-4. `get_provider_details`: lê a página com o `provider_doc_id` do passo 3. Não invente esse ID.
+1. `get_latest_provider_version`: finds the current version. If the project already pins a version, research that one, not the latest.
+2. `get_provider_capabilities`: overview of what the provider offers. Only if you do not know which resource to use.
+3. `search_provider_docs`: finds the page and returns the `provider_doc_id`. Pass:
+   - `provider_name` (e.g.: `aws`) and `provider_namespace` (e.g.: `hashicorp`)
+   - `service_slug`: one word (e.g.: `s3`, `rds`)
+   - `provider_document_type`: `resources`, `data-sources`, `functions`, `guides`, `overview`, `actions` or `list-resources`
+   - `provider_version`: optional
+4. `get_provider_details`: reads the page with the `provider_doc_id` from step 3. Do not invent this ID.
 
-Na página, confira: argumentos obrigatórios, valores padrão, o que está *deprecated*, o que força recriação e se existe argumento *write-only* para segredos.
+On the page, check: required arguments, default values, what is *deprecated*, what forces recreation, and whether a write-only argument exists for secrets.
 
-## Módulos prontos
+## Ready-made modules
 
 `search_modules` → `get_module_details` → `get_latest_module_version`.
 
-Um módulo público compensa quando substitui muito código que você teria de manter, como uma VPC completa ou um EKS. Para um ou dois recursos, escreva os recursos direto. Prefira publicadores conhecidos, com manutenção recente, e fixe a versão.
+A public module pays off when it replaces a lot of code you would have to maintain, such as a full VPC or an EKS. For one or two resources, write the resources directly. Prefer well-known publishers with recent maintenance, and pin the version.
 
-Com registry privado (`search_private_modules`, `search_private_providers`), procure lá primeiro: a empresa costuma ter padrões próprios.
+With a private registry (`search_private_modules`, `search_private_providers`), search there first: the company usually has its own standards.
 
-## Políticas
+## Policies
 
-`search_policies` → `get_policy_details`, só se a pessoa usa Sentinel ou pediu conformidade (CIS, por exemplo).
+`search_policies` → `get_policy_details`, only if the person uses Sentinel or asked for compliance (CIS, for example).
 
-## Sem o MCP
+## Without the MCP
 
-Não trave. Em ordem:
-1. O script da skill, que consulta o mesmo Registry:
+Do not get stuck. In order:
+1. The skill's script, which queries the same Registry:
    ```bash
    python3 scripts/registry.py version aws
    python3 scripts/registry.py docs aws s3_bucket
    python3 scripts/registry.py docs aws ami --type data-sources
    ```
-   Aceita `aws`, `azure`, `gcp`, `oci`, `docker` ou o endereço completo (`cloudflare/cloudflare`). As páginas são longas: se a saída vier cortada, filtre pelo argumento que procura.
-2. Documentação do provider no Terraform Registry, por busca na web. Outros endereços em `fontes-oficiais.md`.
-3. Com o provider já baixado pelo `init`, o schema exato vem de `terraform providers schema -json`. A saída é enorme: filtre só o recurso desejado.
-4. Sua memória, deixando a validação encontrar os erros. Diga na entrega que a documentação não foi consultada.
+   Accepts `aws`, `azure`, `gcp`, `oci`, `docker` or the full address (`cloudflare/cloudflare`). The pages are long: if the output is cut off, filter by the argument you are looking for.
+2. The provider documentation on the Terraform Registry, found by a web search. Other addresses in `official-sources.md`.
+3. With the provider already downloaded by `init`, the exact schema comes from `terraform providers schema -json`. The output is huge: filter only the resource you want.
+4. Your memory, letting validation find the errors. Say in the delivery that the documentation was not consulted.
 
-Sugira uma vez a instalação (exige Docker aberto):
+Suggest the installation once (requires Docker to be open):
 
 ```bash
 claude mcp add terraform -s user -t stdio -- docker run -i --rm hashicorp/terraform-mcp-server

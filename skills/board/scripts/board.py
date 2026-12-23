@@ -34,7 +34,7 @@ def lines(path):
 
 def project_name(dirname, cwd):
     if cwd: return os.path.basename(cwd.rstrip('\\/')) or cwd
-    return 'sem pasta (scratch)' if 'scratch' in dirname else dirname.split('-')[-1] or dirname
+    return 'no folder (scratch)' if 'scratch' in dirname else dirname.split('-')[-1] or dirname
 
 
 def tf_signal(b):
@@ -42,6 +42,7 @@ def tf_signal(b):
     return b.get('name') == 'Skill' and 'terraform' in str((b.get('input') or {}).get('skill', '')).lower()
 
 AGENT_REF = re.compile(r'agents[\\/]([\w-]+)\.md')
+READ_CMD = re.compile(r'\b(cat|sed|head|tail|less|type)\b')
 
 def specialists():
     """Names of the terraform-builder specialist files (agents/*.md), newest install first."""
@@ -52,7 +53,7 @@ def specialists():
 def collect():
     # Only sessions that used Terraform count, and only from their first Terraform signal onward.
     projects = defaultdict(lambda: {'daily': defaultdict(lambda: {'tokens': 0, 'cost': 0.0, 'threads': 0}), 'subthreads': 0, 'tokens': 0, 'cost': 0.0, 'sessions': 0, 'phases': {p: {'ok': 0, 'fail': 0} for p in ('init', 'validate', 'plan', 'apply')}, 'reports': []})
-    new_agent = lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0, 'running': 0, 'daily': defaultdict(lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0})}
+    new_agent = lambda: {'reads': 0, 'calls': 0, 'tokens': 0, 'cost': 0.0, 'running': 0, 'daily': defaultdict(lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0})}
     agents = defaultdict(new_agent)
     for name in specialists(): agents[name]
     now = time.time()
@@ -89,6 +90,10 @@ def collect():
                         if b.get('name') == 'Bash':
                             mt = PHASE.search((b.get('input') or {}).get('command', ''))
                             if mt: pending[b['id']] = mt.group(1)
+                            cmd = (b.get('input') or {}).get('command', '')
+                            if 'terraform-builder' in cmd and READ_CMD.search(cmd):  # small request: the skill reads the agent file with cat/sed, without opening a subagent
+                                for name in set(AGENT_REF.findall(cmd)):
+                                    if name in agents: agents[name]['reads'] += 1
                         elif b.get('name') in ('Agent', 'Task'):
                             ref = AGENT_REF.search((b.get('input') or {}).get('prompt', ''))
                             if ref and ref.group(1) in agents: spawned[b['id']] = ref.group(1); agents[ref.group(1)]['calls'] += 1; agents[ref.group(1)]['daily'][(r.get('timestamp') or '')[:10]]['calls'] += 1
@@ -137,7 +142,7 @@ if __name__ == '__main__':
         open(a.once, 'w', encoding='utf8').write(PAGE.replace("await (await fetch('data.json')).json()", data))
         print(a.once); sys.exit()
     try: srv = ThreadingHTTPServer(('127.0.0.1', a.port), H)
-    except OSError: print(f'porta {a.port} ocupada: o board já está rodando em http://127.0.0.1:{a.port}'); sys.exit()
+    except OSError: print(f'port {a.port} busy: the board is already running at http://127.0.0.1:{a.port}'); sys.exit()
     print(f'Board em http://127.0.0.1:{a.port}')
     if not a.no_open: threading.Timer(0.5, lambda: webbrowser.open(f'http://127.0.0.1:{a.port}')).start()
     srv.serve_forever()

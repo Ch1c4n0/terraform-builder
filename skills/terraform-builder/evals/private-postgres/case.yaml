@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: private-postgres
+expected_outcome: |
+  VPC with private subnets and a private, encrypted RDS Postgres, with the password managed by AWS.

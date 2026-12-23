@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Separa os blocos de uma pasta Terraform em um arquivo por recurso (s3.tf, rds.tf, vpc.tf...).
+"""Splits the blocks of a Terraform folder into one file per resource (s3.tf, rds.tf, vpc.tf...).
 
-Uso: python3 organize.py PASTA [PASTA...] [--by service|area] [--write]
+main.tf keeps only the terraform block (versions) and the provider configuration
+(without a provider, as in a module, the terraform block goes to terraform.tf); each module call goes to <module-name>.tf.
 
-Sem --write, so mostra o que faria. O Terraform le todos os .tf da pasta como um so, entao
-trocar um bloco de arquivo nao muda a infraestrutura. Nenhum bloco e editado.
+Usage: python3 organize.py FOLDER [FOLDER...] [--by service|area] [--write]
+
+Without --write, it only shows what it would do. Terraform reads all .tf files in the folder as one,
+so moving a block to another file does not change the infrastructure. No block is edited.
 """
 import argparse
 import shutil
@@ -15,11 +18,11 @@ from pathlib import Path
 
 from hcl_blocks import HclError, parse, read, tf_files
 
-FIXED = {"terraform": "terraform", "provider": "providers", "variable": "variables",
-         "output": "outputs", "locals": "locals", "module": "main", "check": "checks",
+FIXED = {"terraform": "main", "provider": "main", "variable": "variables",
+         "output": "outputs", "locals": "locals", "check": "checks",
          "moved": "moved", "removed": "moved", "import": "imports"}
 
-# (servico, area): prefixos do tipo do recurso. Vale o prefixo mais longo.
+# (service, area): prefixes of the resource type. The longest prefix wins.
 GROUPS = {
     ("vpc", "network"): "aws_vpc aws_subnet aws_route aws_internet_gateway aws_nat_gateway aws_eip "
                         "aws_network_acl aws_egress_only aws_default_ aws_flow_log google_compute_network "
@@ -85,43 +88,47 @@ GROUPS = {
                                   "oci_monitoring oci_logging",
     ("sns", "messaging"): "aws_sns",
     ("sqs", "messaging"): "aws_sqs",
-    ("main", "main"): "aws_caller_identity aws_region aws_availability_zones aws_partition "
-                      "azurerm_resource_group azurerm_client_config azurerm_subscription "
-                      "google_project_service google_client_config",
+    ("general", "general"): "aws_caller_identity aws_region aws_availability_zones aws_partition "
+                            "azurerm_resource_group azurerm_client_config azurerm_subscription "
+                            "google_project_service google_client_config",
 }
+RESERVED_FILES = set(FIXED.values()) | {"general"}
 PREFIXES = sorted(((prefix, names) for names, prefixes in GROUPS.items() for prefix in prefixes.split()),
                   key=lambda pair: -len(pair[0]))
 HELPERS = ("random", "null", "time", "terraform", "local", "archive", "tls", "http", "external")
 
 
 def classify(resource_type):
-    """Devolve (servico, area) de um tipo, por exemplo aws_s3_bucket -> (s3, storage)."""
+    """Returns (service, area) of a type, for example aws_s3_bucket -> (s3, storage)."""
     for prefix, names in PREFIXES:
         if resource_type.startswith(prefix):
             return names
     provider, _, rest = resource_type.partition("_")
     if provider in HELPERS or not rest:
-        return "main", "main"
-    return rest.split("_")[0], "main"
+        return "general", "general"
+    return rest.split("_")[0], "general"
 
 
 def target(item, by):
     if item.name in FIXED:
         return FIXED[item.name] + ".tf"
+    if item.name == "module" and item.labels:
+        label = item.labels[0]
+        return (f"module_{label}" if label in RESERVED_FILES else label) + ".tf"
     if item.name in ("resource", "data", "ephemeral", "action") and item.labels:
         return classify(item.labels[0])[0 if by == "service" else 1] + ".tf"
-    return "main.tf"
+    return "general.tf"
 
 
 def signature(texts):
-    """O que nao pode mudar: cada bloco e cada linha nao vazia."""
+    """What must not change: each block and each non-empty line."""
     blocks = Counter(item.core for text in texts for item in parse(text))
     lines = Counter(line.rstrip() for text in texts for line in text.split("\n") if line.strip())
     return blocks, lines
 
 
 def plan(folder, by):
-    """Devolve (conteudo atual, conteudo novo, quebra de linha) por nome de arquivo."""
+    """Returns (current content, new content, line break) per file name."""
     old, new, newline = {}, {}, "\n"
     for path in tf_files(folder):
         text, newline = read(path)
@@ -130,30 +137,32 @@ def plan(folder, by):
         except HclError as error:
             raise HclError(f"{path}: {error}") from None
         if not items:
-            continue  # so comentarios: nao mexe
+            continue  # comments only: does not touch
         if any(item.kind != "block" for item in items):
-            raise HclError(f"{path}: argumento solto fora de um bloco")
+            raise HclError(f"{path}: loose argument outside a block")
         old[path.name] = text
         for item in items:
             new.setdefault(target(item, by), []).append(item)
+    if "main.tf" in new and not any(item.name == "provider" for item in new["main.tf"]):
+        new["terraform.tf"] = new.pop("main.tf")  # module: versions, does not configure a provider
     for name in ("variables.tf", "outputs.tf"):
         new.get(name, []).sort(key=lambda item: item.labels)
     result = {name: "\n\n".join(item.chunk.strip("\n").rstrip() for item in items) + "\n"
               for name, items in new.items()}
     for name in result:
         if name not in old and (folder / name).exists():
-            raise HclError(f"{folder / name}: ja existe e so tem comentarios; apague ou renomeie antes")
+            raise HclError(f"{folder / name}: already exists and has only comments; delete or rename it first")
     if signature(old.values()) != signature(result.values()):
-        raise HclError(f"{folder}: o resultado nao bate com o original, nada foi alterado")
+        raise HclError(f"{folder}: the result does not match the original, nothing was changed")
     return old, result, newline
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Separa blocos Terraform em um arquivo por recurso.")
+    parser = argparse.ArgumentParser(description="Splits Terraform blocks into one file per resource.")
     parser.add_argument("folders", nargs="+", type=Path)
     parser.add_argument("--by", choices=("service", "area"), default="service",
-                        help="service: s3.tf, rds.tf (padrao); area: storage.tf, database.tf")
-    parser.add_argument("--write", action="store_true", help="grava a mudanca (antes, faz uma copia)")
+                        help="service: s3.tf, rds.tf (default); area: storage.tf, database.tf")
+    parser.add_argument("--write", action="store_true", help="writes the change (makes a backup copy first)")
     opts = parser.parse_args()
 
     try:
@@ -161,20 +170,20 @@ def main():
         for folder in opts.folders:
             folder = folder.resolve()
             if not folder.is_dir() or not tf_files(folder):
-                raise HclError(f"{folder}: nenhum arquivo .tf")
+                raise HclError(f"{folder}: no .tf file")
             plans.append((folder, *plan(folder, opts.by)))
     except (HclError, OSError, UnicodeDecodeError) as error:
-        print(f"ERRO: {error}")
+        print(f"ERROR: {error}")
         return 1
 
     for folder, old, new, newline in plans:
         print(f"{folder}")
         changed = {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
         for name in sorted(old.keys() | new.keys()):
-            status = ("igual" if name not in changed else "novo" if name not in old
-                      else "sai" if name not in new else "muda")
+            status = ("same" if name not in changed else "new" if name not in old
+                      else "removed" if name not in new else "changes")
             count = len(parse(new[name])) if name in new else 0
-            print(f"  {status:<6} {name}" + (f"  ({count} bloco{'s' if count != 1 else ''})" if count else ""))
+            print(f"  {status:<8} {name}" + (f"  ({count} block{'s' if count != 1 else ''})" if count else ""))
         if opts.write and changed:
             backup = (Path.home() / ".cache" / "terraform-builder" / "backup"
                       / f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() % 10**6:06d}-{folder.name}")
@@ -186,9 +195,9 @@ def main():
                     handle.write(new[name])
             for name in changed - new.keys():
                 (folder / name).unlink()
-            print(f"  copia dos originais: {backup}")
+            print(f"  backup of originals: {backup}")
     if not opts.write:
-        print("\nNada foi alterado. Use --write para gravar.")
+        print("\nNothing was changed. Use --write to save.")
     return 0
 
 

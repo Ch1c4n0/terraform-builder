@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: azure-api-with-postgres
+expected_outcome: |
+  Container-based API on Azure with a private PostgreSQL database, built with the right specialists.

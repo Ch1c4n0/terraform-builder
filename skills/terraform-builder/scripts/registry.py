@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Consulta versoes e documentacao no Terraform Registry. Alternativa para quando o MCP nao esta conectado.
+"""Looks up versions and documentation in the Terraform Registry. Alternative for when the MCP is not connected.
 
-Uso:
-  python3 registry.py version aws                  ultima versao do provider
-  python3 registry.py version terraform            ultima versao do Terraform
-  python3 registry.py docs aws s3_bucket           documentacao de um recurso
+Usage:
+  python3 registry.py version aws                  latest version of the provider
+  python3 registry.py version terraform            latest Terraform version
+  python3 registry.py docs aws s3_bucket           documentation of a resource
   python3 registry.py docs aws ami --type data-sources --provider-version 6.75.0
 """
 import argparse
@@ -28,10 +28,10 @@ class RegistryError(RuntimeError):
 
 
 def source(provider):
-    """aws -> hashicorp/aws. Aceita tambem o endereco completo, como oracle/oci."""
+    """aws -> hashicorp/aws. Also accepts the full address, such as oracle/oci."""
     full = provider if "/" in provider else SOURCES.get(provider, f"hashicorp/{provider}")
     if not re.fullmatch(r"[\w-]+/[\w-]+", full):
-        raise RegistryError(f"provider invalido: {provider}")
+        raise RegistryError(f"invalid provider: {provider}")
     return full
 
 
@@ -41,9 +41,9 @@ def get(url):
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
-        raise RegistryError(f"{url} respondeu {error.code}") from None
+        raise RegistryError(f"{url} responded {error.code}") from None
     except (OSError, ValueError) as error:
-        raise RegistryError(f"nao consegui consultar {url}: {error}") from None
+        raise RegistryError(f"could not query {url}: {error}") from None
 
 
 def latest(provider):
@@ -52,11 +52,11 @@ def latest(provider):
             return get(f"{CHECKPOINT}/v1/check/terraform")["current_version"]
         return get(f"{REGISTRY}/v1/providers/{source(provider)}")["version"]
     except (KeyError, TypeError):
-        raise RegistryError(f"resposta inesperada ao buscar a versao de {provider}") from None
+        raise RegistryError(f"unexpected response when fetching the version of {provider}") from None
 
 
 def docs(provider, name, kind, version):
-    """Devolve (titulo, texto) da pagina, ou levanta erro com os nomes parecidos."""
+    """Returns (title, text) of the page, or raises an error with the similar names."""
     full = source(provider)
     version = version or latest(provider)
     listing = get(f"{REGISTRY}/v1/providers/{full}/{quote(version, safe='')}").get("docs") or []
@@ -66,21 +66,21 @@ def docs(provider, name, kind, version):
     page = pages.get(short) or pages.get(name)
     if not page:
         close = sorted(slug for slug in pages if short in slug or slug in short)[:20]
-        raise RegistryError(f"'{name}' nao existe em {kind} de {full} {version}."
-                            + (f" Parecidos: {', '.join(close)}" if close else ""))
+        raise RegistryError(f"'{name}' does not exist in {kind} of {full} {version}."
+                            + (f" Similar: {', '.join(close)}" if close else ""))
     try:
         text = get(f"{REGISTRY}/v2/provider-docs/{quote(str(page['id']), safe='')}")["data"]["attributes"]["content"]
     except (KeyError, TypeError):
-        raise RegistryError("resposta inesperada ao buscar a documentacao") from None
+        raise RegistryError("unexpected response when fetching the documentation") from None
     return f"{full} {version} - {kind}/{page['slug']}", text
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Consulta o Terraform Registry.")
+    parser = argparse.ArgumentParser(description="Queries the Terraform Registry.")
     commands = parser.add_subparsers(dest="command", required=True)
-    version = commands.add_parser("version", help="ultima versao de um provider ou do terraform")
+    version = commands.add_parser("version", help="latest version of a provider or of terraform")
     version.add_argument("provider")
-    page = commands.add_parser("docs", help="documentacao de um recurso")
+    page = commands.add_parser("docs", help="documentation of a resource")
     page.add_argument("provider")
     page.add_argument("name")
     page.add_argument("--type", default="resources",
@@ -94,7 +94,7 @@ def main():
             title, text = docs(opts.provider, opts.name, opts.type, opts.provider_version)
             print(f"# {title}\n\n{text}")
     except RegistryError as error:
-        print(f"ERRO: {error}", file=sys.stderr)
+        print(f"ERROR: {error}", file=sys.stderr)
         return 1
     return 0
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gcp-cloud-run-production
+expected_outcome: |
+  Private Cloud Run and Cloud SQL, with production protections and cost trade-offs explained per pillar.

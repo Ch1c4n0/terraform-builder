@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: refactor-without-destroying
+expected_outcome: |
+  Swaps count for for_each with moved blocks, removes the excess and warns about the exposed password.
+context:
+  scaffold_script: place-files.sh
