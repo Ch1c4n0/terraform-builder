@@ -8,6 +8,8 @@ Painel local de uso da skill **Terraform Builder**: tokens, custo, threads, plan
 - Pela skill: `/board`.
 - Menu da página: **Dashboard**, **Agentes** e **Reports**.
 
+Em pedido pequeno a skill não abre subagente: lê o arquivo do agente com `cat` ou `sed`. O Board mostra isso como "N lido" (e "só lido" quando nunca foi chamado), separado das chamadas de subagente.
+
 O Board só conta sessões em que a skill Terraform Builder foi chamada. Chamar um agente fora da skill não aparece nele.
 
 ## Quando usar cada agente

@@ -42,6 +42,7 @@ def tf_signal(b):
     return b.get('name') == 'Skill' and 'terraform' in str((b.get('input') or {}).get('skill', '')).lower()
 
 AGENT_REF = re.compile(r'agents[\\/]([\w-]+)\.md')
+READ_CMD = re.compile(r'\b(cat|sed|head|tail|less|type)\b')
 
 def specialists():
     """Names of the terraform-builder specialist files (agents/*.md), newest install first."""
@@ -52,7 +53,7 @@ def specialists():
 def collect():
     # Only sessions that used Terraform count, and only from their first Terraform signal onward.
     projects = defaultdict(lambda: {'daily': defaultdict(lambda: {'tokens': 0, 'cost': 0.0, 'threads': 0}), 'subthreads': 0, 'tokens': 0, 'cost': 0.0, 'sessions': 0, 'phases': {p: {'ok': 0, 'fail': 0} for p in ('init', 'validate', 'plan', 'apply')}, 'reports': []})
-    new_agent = lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0, 'running': 0, 'daily': defaultdict(lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0})}
+    new_agent = lambda: {'reads': 0, 'calls': 0, 'tokens': 0, 'cost': 0.0, 'running': 0, 'daily': defaultdict(lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0})}
     agents = defaultdict(new_agent)
     for name in specialists(): agents[name]
     now = time.time()
@@ -89,6 +90,10 @@ def collect():
                         if b.get('name') == 'Bash':
                             mt = PHASE.search((b.get('input') or {}).get('command', ''))
                             if mt: pending[b['id']] = mt.group(1)
+                            cmd = (b.get('input') or {}).get('command', '')
+                            if 'terraform-builder' in cmd and READ_CMD.search(cmd):  # pedido pequeno: a skill le o arquivo do agente com cat/sed, sem abrir subagente
+                                for name in set(AGENT_REF.findall(cmd)):
+                                    if name in agents: agents[name]['reads'] += 1
                         elif b.get('name') in ('Agent', 'Task'):
                             ref = AGENT_REF.search((b.get('input') or {}).get('prompt', ''))
                             if ref and ref.group(1) in agents: spawned[b['id']] = ref.group(1); agents[ref.group(1)]['calls'] += 1; agents[ref.group(1)]['daily'][(r.get('timestamp') or '')[:10]]['calls'] += 1

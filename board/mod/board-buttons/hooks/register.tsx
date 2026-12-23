@@ -83,7 +83,7 @@ export const register: Register = (on) => {
                     return (
                       <Box key={name} flexDirection="column" flexGrow={1} minWidth={22}>
                         <Text bold color={color}>{a.running ? '● ' : '○ '}{name}{a.running ? ' · trabalhando' : ''}</Text>
-                        <Text color={a.running ? color : undefined} dimColor={!a.running}>{a.calls}× · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
+                        <Text color={a.running ? color : undefined} dimColor={!a.running}>{a.calls}×{a.reads ? ` · ${a.reads} lido` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
                       </Box>
                     )
                   })}
