@@ -142,3 +142,13 @@ test('in VS Code the title is a drawing with real letters, not block art', async
   expect(await ui.find({ type: 'Text', text: /█/ })).toBeUndefined()
   await ui.unmount()
 })
+
+test('the credit line is under the header', async ($) => {
+  const name = 'by Marcelo Gonçalves - Microsoft MVP and IBM Champion'
+  let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: new RegExp(name) })).toBeDefined()
+  await ui.unmount()
+  ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  expect(JSON.stringify(await ui.drawn())).toContain(name)
+  await ui.unmount()
+})

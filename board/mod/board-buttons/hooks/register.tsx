@@ -18,6 +18,7 @@ const CYAN = '#00e5ff'
 const YELLOW = '#ffb000'
 const GREEN = '#39ff14'
 const WORDS = ['TERRAFORM', 'BUILDER']
+const CREDIT = 'by Marcelo Gonçalves - Microsoft MVP and IBM Champion'
 const LETTERS = WORDS.join('').length
 // Two-row block letters, only the ones the title uses.
 const FONT: Record<string, [string, string]> = {
@@ -323,6 +324,12 @@ export const register: Register = (on) => {
         <Box mono flexDirection="column">
           {title}
           {!isIntro && <Text bold color={GREEN}>&gt;&gt; {TABS.find(([id]) => id === current)?.[1].toUpperCase()} :: agents · checks · spend</Text>}
+          {/* Outside the terminal Text has no size, so small type is a drawing. */}
+          {!isIntro && (svg ? (
+            <svg.Svg source={`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="14" font-family="Segoe UI, Arial, sans-serif" font-size="10"><text x="0" y="11" fill="#9ca3af">${CREDIT}</text></svg>`} alt={CREDIT} />
+          ) : (
+            <Text dimColor>{CREDIT}</Text>
+          ))}
         </Box>
         {isIntro ? (
           <Box mono flexDirection="column">
