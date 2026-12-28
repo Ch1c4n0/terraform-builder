@@ -135,3 +135,10 @@ test('a session in a folder with .tf files opens the panel; without them it does
   await start()
   expect(opened).toEqual(['tf-panel'])
 })
+
+test('in VS Code the title is a drawing with real letters, not block art', async ($) => {
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  expect((await ui.find({ type: 'Svg' }))?.props.alt).toBe('TERRAFORM BUILDER')
+  expect(await ui.find({ type: 'Text', text: /█/ })).toBeUndefined()
+  await ui.unmount()
+})

@@ -129,6 +129,17 @@ async function hasTerraform($: EngineInterface, dir: string) {
   return false
 }
 
+// Outside the terminal the block letters come out broken, so the title is a drawing with real type.
+// A letter not yet revealed is transparent, so the others do not move during the intro.
+function titleSvg(at: number, hue: (i: number) => string) {
+  const lines = WORDS.map((word, w) => {
+    const before = WORDS.slice(0, w).join('').length
+    const letters = [...word].map((c, i) => `<tspan fill="${hue(before + i)}"${before + i < at ? '' : ' fill-opacity="0"'}>${c}</tspan>`)
+    return `<text x="0" y="${34 + w * 40}">${letters.join('')}</text>`
+  })
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="84" viewBox="0 0 320 84" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="2">${lines.join('')}</svg>`
+}
+
 export const register: Register = (on) => {
   // The current project, named as board.py names it: the folder of the session.
   let project = ''
@@ -269,7 +280,10 @@ export const register: Register = (on) => {
     const isIntro = at < END
     // The colors run along the letters while the intro plays.
     const hue = (i: number) => NEON[(i + (isIntro ? at : 0)) % NEON.length]
-    const title = isBig ? (
+    const svg = e.surface === 'terminal' ? undefined : $.ui.resolve(e)
+    const title = svg ? (
+      <svg.Svg source={titleSvg(at, hue)} alt="TERRAFORM BUILDER" />
+    ) : isBig ? (
       <Box flexDirection="column">
         {WORDS.map((word, w) => {
           const before = WORDS.slice(0, w).join('').length

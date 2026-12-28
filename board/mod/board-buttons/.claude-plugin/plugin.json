@@ -1,1 +1,1 @@
-{ "name": "board-buttons", "version": "0.7.0", "description": "Board and Details buttons above the prompt that open the local usage dashboard", "types": "./types/index.d.ts" }
+{ "name": "board-buttons", "version": "0.7.1", "description": "Board and Details buttons above the prompt that open the local usage dashboard", "types": "./types/index.d.ts" }
