@@ -61,3 +61,26 @@ test('the skill opens the panel; where it cannot be drawn, the minimized row sta
   expect(await ui.find({ type: 'Text', text: /Terraform Builder panel/ })).toBeDefined()
   await ui.unmount()
 })
+
+test('the collapsed band has a purple frame, bright while the skill is at work', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('skill.prompt', (_, e) => ({ text: e.text }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('ui.render', ($, e) => {
+    const { Box } = $.ui.resolve(e)
+    return <Box />
+  })
+  const color = async () => {
+    const ui = await $.ui.mount({ plugin: 'board-buttons', component: 'AbovePrompt', requestId: 'band', surface: 'vscode', props: { isWorking: false, hasSurvey: false, bodyColumns: 80 } as never })
+    const found = await ui.find({ key: 'frame' })
+    await ui.unmount()
+    return found?.props.borderColor
+  }
+
+  expect(await color()).toBe('#4b2a75')
+  await $.skill.prompt({ skill: 'terraform-builder:aws', text: '' })
+  expect(await color()).toBe('#d68cff')
+  await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' })
+  expect(await color()).toBe('#4b2a75')
+})
