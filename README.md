@@ -270,6 +270,8 @@ The buttons **Terraform Builder**, **▣ Board** and **▸ Details** appear abov
 
 Then run `/reload-plugins` (or restart) and open a new chat. **▣ Board** opens the dashboard in the browser and **▸ Details** shows the agents (the one running is colored and marked "working"). An `off / lite / full / ultra` selector next to them belongs to another plugin (ponytail), not to this mod.
 
+**◫ Panel** (or `/tf-panel`) opens the Terraform Builder pane inside Claude, with the Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs tabs.
+
 **Buttons don't show?** The mod needs Python 3 in the PATH (`python`) and the `terraform-builder` plugin installed. Check with `claude plugin list`. If Claude asks "Turn on the mods Claude writes in this session?", accept. Otherwise use `/board`. For a manual install from a clone, see [skills/board/README.md](skills/board/README.md).
 
 ### Calling an agent by name
