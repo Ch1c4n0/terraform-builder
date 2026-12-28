@@ -330,7 +330,7 @@ Then run `/reload-plugins` (or restart) and open a new chat. **▣ Board** opens
 
 **◫ Panel** (or `/tf-panel`) opens the Terraform Builder pane inside Claude, with the Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs tabs. It opens by itself when the terraform-builder skill is used; closing it leaves a **▴ Terraform Builder panel** row above the prompt that opens it again.
 
-**Purple frame.** While the band is collapsed (Details closed) it has a purple frame: dim at rest, bright while the terraform-builder skill is working in the current turn or one of its agents is running (refreshed every 15 s).
+**Purple frame.** The band and the panel have a purple frame: bright while the terraform-builder skill is working in the current turn or one of its agents is running (refreshed every 15 s).
 
 ### Resource diagram per project
 

@@ -15,7 +15,7 @@ const SUMMARY = {
 
 test('the panel says it is loading before there is data', async ($) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
-  expect((await ui.find({ type: 'Text', text: /loading/ }))?.text).toBe('loading…')
+  expect((await ui.find({ type: 'Text', text: /loading/ }))?.text).toContain('loading…')
   await ui.unmount()
 })
 
@@ -23,7 +23,7 @@ test('each tab shows its data', async ($, on) => {
   on('state.get', (_, e, next) => (e.key === 'data' ? { value: { value: { shape: 'summary-2', value: SUMMARY }, version: 1 } } : next(e)))
   for (const surface of ['terminal', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    for (const [id, text] of [['agents', /aws · working/], ['terraform', /validate ✔3 ✘1/], ['costs', /total/], ['overview', /Working now: 1/]] as const) {
+    for (const [id, text] of [['agents', /aws · working/], ['terraform', /VALIDATE ✔3 ✘1/], ['costs', /total/], ['overview', /1 working now/]] as const) {
       await ui.press({ key: id })
       expect(await ui.find({ type: 'Text', text })).toBeDefined()
     }
@@ -78,9 +78,36 @@ test('the collapsed band has a purple frame, bright while the skill is at work',
     return found?.props.borderColor
   }
 
-  expect(await color()).toBe('#4b2a75')
+  expect(await color()).toBe('#b366ff')
   await $.skill.prompt({ skill: 'terraform-builder:aws', text: '' })
   expect(await color()).toBe('#d68cff')
   await $.turn.complete({ answer: '', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' })
-  expect(await color()).toBe('#4b2a75')
+  expect(await color()).toBe('#b366ff')
+})
+
+test('the intro shows the loading bar; at rest the pane has its purple frame', async ($, on) => {
+  let at = 30
+  on('state.get', (_, e, next) => (e.key === 'frame' ? { value: { value: at, version: 1 } } : next(e)))
+  for (const surface of ['terminal', 'vscode'] as const) {
+    for (const bodyColumns of [60, 30]) {
+      const mount = () => $.ui.mount({ ...PANE, surface, props: { ...PANE.props, bodyColumns } })
+      at = 30
+      let ui = await mount()
+      expect(await ui.find({ type: 'Text', text: /LOADING/ })).toBeDefined()
+      await ui.unmount()
+      at = 56
+      ui = await mount()
+      expect(await ui.find({ type: 'Text', text: /LOADING/ })).toBeUndefined()
+      expect((await ui.find({ key: 'frame' }))?.props.borderColor).toBe('#b366ff')
+      await ui.unmount()
+    }
+  }
+})
+
+test('mid-intro without data reports nothing as OK', async ($, on) => {
+  on('state.get', (_, e, next) => (e.key === 'frame' ? { value: { value: 48, version: 1 } } : next(e)))
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  expect(await ui.find({ type: 'Text', text: /\[ \.\. \] reading checks/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /\[ OK \] reading/ })).toBeUndefined()
+  await ui.unmount()
 })

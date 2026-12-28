@@ -330,7 +330,7 @@ Depois rode `/reload-plugins` (ou reinicie) e abra um chat novo. **▣ Board** a
 
 **◫ Panel** (ou `/tf-panel`) abre o painel do Terraform Builder dentro do Claude, com as abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Ele abre sozinho quando a skill terraform-builder é usada; ao fechar, fica uma linha **▴ Terraform Builder panel** acima do prompt para reabrir.
 
-**Borda roxa.** Com a faixa minimizada (Details fechado), ela ganha uma borda roxa: apagada em repouso e brilhante enquanto a skill terraform-builder trabalha na resposta atual ou um agente dela está rodando (atualizado a cada 15 s).
+**Borda roxa.** A faixa e o painel têm uma borda roxa: brilhante enquanto a skill terraform-builder trabalha na resposta atual ou um agente dela está rodando (atualizado a cada 15 s).
 
 ### Diagrama de recursos por projeto
 
