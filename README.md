@@ -103,11 +103,24 @@ claude plugin update board-buttons@terraform-builder
 
 ### What's new
 
+- **Resource diagram per project:** in **Reports**, on the board, with the official AWS, Azure and Google Cloud icons (run `board.py --icons` once).
+- **Purple frame on the collapsed band:** it brightens while the skill is in use.
+- **Project-only install:** `npx github:Ch1c4n0/terraform-builder`.
 - **Terraform Builder panel:** tabs for Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs. Open it with **◫ Panel** or `/tf-panel`.
 - **Neon look and entry animation:** the panel types its title in color every time it is opened.
 - **Opens by itself** when the skill or one of its specialists is used. Closed, it stays as a row above the prompt that opens it again.
 - **PowerShell is protected:** the dangerous command and commit guards now check PowerShell as well as Bash.
 - The Board also counts Terraform commands run through PowerShell.
+
+### In this project only, with npx
+
+In the project's root folder (needs Node 16.7 or newer):
+
+```
+npx github:Ch1c4n0/terraform-builder
+```
+
+It copies the `terraform-builder` and `board` skills into the project's `.claude/skills/`, without touching your personal skills. To update, run it again with `--force` (edits made in those two folders are lost). This mode does not install the safety hooks or the `/terraform-builder:<agent>` commands; use the plugin (Option 1) for those.
 
 ### Option 2: as a standalone skill
 
@@ -316,6 +329,20 @@ The buttons **Terraform Builder**, **▣ Board** and **▸ Details** appear abov
 Then run `/reload-plugins` (or restart) and open a new chat. **▣ Board** opens the dashboard in the browser and **▸ Details** shows the agents (the one running is colored and marked "working"). An `off / lite / full / ultra` selector next to them belongs to another plugin (ponytail), not to this mod.
 
 **◫ Panel** (or `/tf-panel`) opens the Terraform Builder pane inside Claude, with the Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs tabs. It opens by itself when the terraform-builder skill is used; closing it leaves a **▴ Terraform Builder panel** row above the prompt that opens it again.
+
+**Purple frame.** While the band is collapsed (Details closed) it has a purple frame: dim at rest, bright while the terraform-builder skill is working in the current turn or one of its agents is running (refreshed every 15 s).
+
+### Resource diagram per project
+
+In the board, open **Reports**: under each project name there is a diagram of the resources declared in its `.tf` files (subfolders such as `dev/` and `prd/` are drawn separately), with a line wherever one block refers to another. It shows what the code declares, not proof that it was applied. `data` blocks are left out.
+
+The icons are the official AWS, Azure and Google Cloud ones. They are not in this repository: download them once to `~/.claude/board-icons` (about 17 MB), then open the board again:
+
+```
+python <skill folder>/board/scripts/board.py --icons
+```
+
+By downloading you accept each vendor's terms: [AWS](https://aws.amazon.com/architecture/icons/), [Azure](https://learn.microsoft.com/en-us/azure/architecture/icons/), [Google Cloud](https://cloud.google.com/icons). Without the icons, or for a type without one, the diagram shows a labelled box.
 
 **Buttons don't show?** The mod needs Python 3 in the PATH (`python`) and the `terraform-builder` plugin installed. Check with `claude plugin list`. If Claude asks "Turn on the mods Claude writes in this session?", accept. Otherwise use `/board`. For a manual install from a clone, see [skills/board/README.md](skills/board/README.md).
 

@@ -1,0 +1,9 @@
+{
+  "name": "terraform-builder",
+  "version": "1.0.0",
+  "description": "Installs the Terraform Builder skills into the current project only",
+  "bin": { "terraform-builder": "bin/install.js" },
+  "files": ["bin", "skills", "!**/__pycache__", "!skills/terraform-builder/evals"],
+  "engines": { "node": ">=16.7" },
+  "repository": "github:Ch1c4n0/terraform-builder"
+}

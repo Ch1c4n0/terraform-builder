@@ -12,6 +12,20 @@ For a small request the skill does not open a subagent: it reads the agent file 
 
 The Board only counts sessions where the Terraform Builder skill was invoked. Calling an agent outside the skill does not show up in it.
 
+**Purple frame.** While the band is collapsed (Details closed) it has a purple frame: dim at rest, bright while the terraform-builder skill is working in the current turn or one of its agents is running (refreshed every 15 s).
+
+### Resource diagram per project
+
+In the board, open **Reports**: under each project name there is a diagram of the resources declared in its `.tf` files (subfolders such as `dev/` and `prd/` are drawn separately), with a line wherever one block refers to another. It shows what the code declares, not proof that it was applied. `data` blocks are left out.
+
+The icons are the official AWS, Azure and Google Cloud ones. They are not in this repository: download them once to `~/.claude/board-icons` (about 17 MB), then open the board again:
+
+```
+python <this folder>/scripts/board.py --icons
+```
+
+By downloading you accept each vendor's terms: [AWS](https://aws.amazon.com/architecture/icons/), [Azure](https://learn.microsoft.com/en-us/azure/architecture/icons/), [Google Cloud](https://cloud.google.com/icons). Without the icons, or for a type without one, the diagram shows a labelled box.
+
 ## When to use each agent
 
 Ask for it by name, or describe the request and the skill picks 2 to 4 specialists. Each agent spends tokens, so for a small request (up to about 5 resources) the skill reads the file itself, without opening an agent.

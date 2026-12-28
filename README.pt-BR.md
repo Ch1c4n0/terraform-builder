@@ -103,11 +103,24 @@ claude plugin update board-buttons@terraform-builder
 
 ### Novidades
 
+- **Diagrama de recursos por projeto:** em **Reports**, no board, com os ícones oficiais de AWS, Azure e Google Cloud (rode `board.py --icons` uma vez).
+- **Borda roxa na faixa minimizada:** brilha enquanto a skill está em uso.
+- **Instalação só no projeto:** `npx github:Ch1c4n0/terraform-builder`.
 - **Painel do Terraform Builder:** abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Abra com **◫ Panel** ou `/tf-panel`.
 - **Visual neon e animação de entrada:** o painel digita o título em cores sempre que é aberto.
 - **Abre sozinho** quando a skill ou um dos especialistas é usado. Fechado, fica uma linha acima do prompt para reabrir.
 - **PowerShell protegido:** as travas de comando perigoso e de commit agora verificam PowerShell além de Bash.
 - O Board também conta os comandos Terraform rodados pelo PowerShell.
+
+### Só neste projeto, com npx
+
+Na pasta raiz do projeto (precisa do Node 16.7 ou mais novo):
+
+```
+npx github:Ch1c4n0/terraform-builder
+```
+
+Copia as skills `terraform-builder` e `board` para `.claude/skills/` do projeto, sem tocar nas suas skills pessoais. Para atualizar, rode de novo com `--force` (apaga edições feitas nessas duas pastas). Este modo não instala os hooks de proteção nem os comandos `/terraform-builder:<agente>`; para isso, use o plugin (Opção 1).
 
 ### Opção 2: como skill avulsa
 
@@ -316,6 +329,20 @@ Os botões **Terraform Builder**, **▣ Board** e **▸ Details** aparecem acima
 Depois rode `/reload-plugins` (ou reinicie) e abra um chat novo. **▣ Board** abre o painel no navegador e **▸ Details** mostra os agentes (o que está rodando fica colorido e com "trabalhando"). Um seletor `off / lite / full / ultra` ao lado deles é de outro plugin (ponytail), não deste mod.
 
 **◫ Panel** (ou `/tf-panel`) abre o painel do Terraform Builder dentro do Claude, com as abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Ele abre sozinho quando a skill terraform-builder é usada; ao fechar, fica uma linha **▴ Terraform Builder panel** acima do prompt para reabrir.
+
+**Borda roxa.** Com a faixa minimizada (Details fechado), ela ganha uma borda roxa: apagada em repouso e brilhante enquanto a skill terraform-builder trabalha na resposta atual ou um agente dela está rodando (atualizado a cada 15 s).
+
+### Diagrama de recursos por projeto
+
+No board, abra **Reports**: abaixo do nome de cada projeto aparece um diagrama dos recursos declarados nos arquivos `.tf` (subpastas como `dev/` e `prd/` são desenhadas em separado), com uma linha onde um bloco referencia outro. Ele mostra o que o código declara, não é prova de que foi aplicado. Blocos `data` ficam de fora.
+
+Os ícones são os oficiais da AWS, do Azure e do Google Cloud. Eles não estão neste repositório: baixe uma vez para `~/.claude/board-icons` (cerca de 17 MB) e abra o board de novo:
+
+```
+python <pasta da skill>/board/scripts/board.py --icons
+```
+
+Ao baixar, você aceita os termos de cada fornecedor: [AWS](https://aws.amazon.com/architecture/icons/), [Azure](https://learn.microsoft.com/en-us/azure/architecture/icons/), [Google Cloud](https://cloud.google.com/icons). Sem os ícones, ou para um tipo sem ícone, o diagrama mostra uma caixa com o nome do tipo.
 
 **Os botões não aparecem?** O mod precisa de Python 3 no PATH (`python`) e do plugin `terraform-builder` instalado. Confira com `claude plugin list`. Se o Claude perguntar "Turn on the mods Claude writes in this session?", aceite. Se nada funcionar, use `/board`. Para instalar à mão a partir de um clone, veja [skills/board/README.md](skills/board/README.md).
 
