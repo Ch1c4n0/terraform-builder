@@ -64,6 +64,51 @@ Reinicie o Claude Code (ou rode `/reload-plugins`) para carregar.
 | Conferir | `claude plugin list` |
 | Remover | `claude plugin uninstall terraform-builder@terraform-builder` |
 
+### Marketplace, Claude CLI e Claude Desktop
+
+O repositório é um marketplace de plugins chamado `terraform-builder`, com dois plugins:
+
+| Plugin | O que traz |
+|---|---|
+| `terraform-builder` | a skill, os agentes especialistas, os hooks e o `/board` |
+| `board-buttons` | os botões Board, Details e Panel e o painel do Terraform Builder (precisa do Python 3 como `python` no PATH) |
+
+**Claude CLI**, no terminal:
+
+```bash
+claude plugin marketplace add Ch1c4n0/terraform-builder
+claude plugin install terraform-builder@terraform-builder
+claude plugin install board-buttons@terraform-builder
+```
+
+Dentro de uma sessão, use `/plugin marketplace add ...` e `/plugin install ...` com os mesmos nomes e depois `/reload-plugins`.
+
+**Claude Desktop (aba Code, sessões locais):**
+
+1. Rode os três comandos acima uma vez no terminal. As sessões locais do Desktop, o CLI e o VS Code leem as mesmas configurações no computador, então os plugins aparecem em todos.
+2. Para instalar ou gerenciar pelo app, adicione o marketplace com o primeiro comando, clique no **+** ao lado da caixa de prompt, escolha **Add plugins** e selecione cada plugin.
+3. Reinicie a sessão.
+
+Sessões na nuvem e no WSL não recebem plugins instalados assim. Os botões e o painel pedem Claude Code 2.1.287 ou mais novo (2.1.286 ou mais novo no Desktop) e não rodam via SSH ou WSL.
+
+**Cowork e chat do claude.ai** não leem os plugins do CLI: adicione `Ch1c4n0/terraform-builder` em Plugins > Add > Add marketplace no claude.ai. Os botões e o painel são um recurso do Claude Code.
+
+**Atualizar:**
+
+```bash
+claude plugin marketplace update terraform-builder
+claude plugin update terraform-builder@terraform-builder
+claude plugin update board-buttons@terraform-builder
+```
+
+### Novidades
+
+- **Painel do Terraform Builder:** abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Abra com **◫ Panel** ou `/tf-panel`.
+- **Visual neon e animação de entrada:** o painel digita o título em cores sempre que é aberto.
+- **Abre sozinho** quando a skill ou um dos especialistas é usado. Fechado, fica uma linha acima do prompt para reabrir.
+- **PowerShell protegido:** as travas de comando perigoso e de commit agora verificam PowerShell além de Bash.
+- O Board também conta os comandos Terraform rodados pelo PowerShell.
+
 ### Opção 2: como skill avulsa
 
 Copia só a pasta da skill para as suas skills pessoais.
@@ -270,7 +315,7 @@ Os botões **Terraform Builder**, **▣ Board** e **▸ Details** aparecem acima
 
 Depois rode `/reload-plugins` (ou reinicie) e abra um chat novo. **▣ Board** abre o painel no navegador e **▸ Details** mostra os agentes (o que está rodando fica colorido e com "trabalhando"). Um seletor `off / lite / full / ultra` ao lado deles é de outro plugin (ponytail), não deste mod.
 
-**◫ Panel** (ou `/tf-panel`) abre o painel do Terraform Builder dentro do Claude, com as abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs.
+**◫ Panel** (ou `/tf-panel`) abre o painel do Terraform Builder dentro do Claude, com as abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Ele abre sozinho quando a skill terraform-builder é usada; ao fechar, fica uma linha **▴ Terraform Builder panel** acima do prompt para reabrir.
 
 **Os botões não aparecem?** O mod precisa de Python 3 no PATH (`python`) e do plugin `terraform-builder` instalado. Confira com `claude plugin list`. Se o Claude perguntar "Turn on the mods Claude writes in this session?", aceite. Se nada funcionar, use `/board`. Para instalar à mão a partir de um clone, veja [skills/board/README.md](skills/board/README.md).
 
@@ -437,13 +482,15 @@ O plugin traz hooks em `hooks/hooks.json` que rodam sozinhos (Python 3, sem paco
 | **Formatar** | Depois de editar `.tf` ou `.tfvars` | Roda `terraform fmt` (ou `tofu fmt`) no arquivo. Pula se nenhum dos dois estiver instalado. |
 | **Validar** | Depois de editar `.tf` | Roda `terraform validate` naquela pasta, só se ela já foi inicializada (existe `.terraform/`), e devolve o erro ao Claude para corrigir na hora. |
 | **Segredo no código** | Depois de editar `.tf`, `.tfvars` ou `.tf.json` | Procura chaves da AWS, chaves privadas, tokens do GitHub e valores literais em campos `password`, `secret`, `token`, `api_key`. Informa a linha, nunca o valor. Coloque `# tf-hooks: ignore` na linha que você já conferiu. |
-| **Comando perigoso** | Antes de um comando Bash | **Bloqueia** `destroy`, `apply -destroy`, `apply -auto-approve`, `force-unlock`, `state rm` e `state push`. **Pergunta a você** antes de `apply`, `import`, `taint`, `untaint`, `state mv` e `workspace delete`. Vale para `terraform`, `tofu`, `terraform.exe`, `docker run hashicorp/terraform` e `bash -c "..."`. Texto que só cita o comando (`echo`, `git commit -m`) passa. |
+| **Comando perigoso** | Antes de um comando Bash ou PowerShell | **Bloqueia** `destroy`, `apply -destroy`, `apply -auto-approve`, `force-unlock`, `state rm` e `state push`. **Pergunta a você** antes de `apply`, `import`, `taint`, `untaint`, `state mv` e `workspace delete`. Vale para `terraform`, `tofu`, `terraform.exe`, `docker run hashicorp/terraform`, `bash -c "..."`, `pwsh -Command "..."` e `Invoke-Expression "..."`. Texto que só cita o comando (`echo`, `git commit -m`) passa. |
 | **Guarda do commit** | Antes de `git add` e `git commit` | **Bloqueia** state (`*.tfstate*`) e `.terraform/`. **Pergunta** para `*.tfvars` e `.env`. Olha também o que `git add -A`, `git add .` e `commit -a` incluiriam. `.terraform.lock.hcl` e arquivos `*.example` passam. |
 | **Arquivos protegidos** | Antes de editar ou ler | **Bloqueia** editar state, `.terraform/` e `.terraform.lock.hcl` (use `terraform init -upgrade`). **Pergunta** antes de ler state, `.tfvars` e `.env`, que colocariam segredo no contexto. |
 | **Contexto** | Início da sessão, retomada e depois da compactação | Em projeto Terraform, informa ao Claude a versão do Terraform, se há Docker, quais pastas têm `.tf` e as regras de segurança. Como roda também depois da compactação, as regras não se perdem em sessão longa. |
 | **Não terminar com erro** | Quando o Claude para | Se o último `terraform validate` falhou, barra o fim uma vez e pede para corrigir ou dizer que não foi validado. |
 | **Avisar** | Quando o Claude para | Notificação na área de trabalho (Windows, macOS com `osascript`, Linux com `notify-send`) em projetos Terraform. |
 | **Registrar agentes** | Quando um subagente termina | Grava agente, sessão e hora em `~/.claude/terraform-builder/subagents.jsonl`. O Board ainda não lê esse arquivo. |
+
+**Windows:** as guardas de comando e de commit cobrem os dois shells que o Claude usa, Bash e PowerShell.
 
 **Desligar um:** `/hooks` lista todos, ou desative o plugin. Para usar sem o plugin, copie `hooks/` e chame `hooks/run.sh <nome>` no seu `settings.json`.
 

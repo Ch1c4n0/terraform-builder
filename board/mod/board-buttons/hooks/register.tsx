@@ -6,9 +6,19 @@ import type { Summary, Tab } from '../types'
 const open = atom({ plugin: 'board-buttons', key: 'open' } as const, false)
 const data = atom({ plugin: 'board-buttons', key: 'data' } as const, null, { shape: 'summary-2' })
 const tab = atom({ plugin: 'board-buttons', key: 'tab' } as const, 'overview')
+const minimized = atom({ plugin: 'board-buttons', key: 'minimized' } as const, false)
 
 const PANE = 'tf-panel'
-const ACCENT = '#7B42BC'
+const ACCENT = '#b366ff'
+const PINK = '#ff2d78'
+const CYAN = '#00e5ff'
+const YELLOW = '#ffb000'
+const GREEN = '#39ff14'
+const TITLE = 'TERRAFORM BUILDER'
+const NEON = [PINK, '#ff5ec4', ACCENT, '#7c83ff', CYAN]
+// The entry animation: one frame per letter, then a few more for the bar. At rest the atom holds the last one.
+const END = TITLE.length + 6
+const frame = atom({ plugin: 'board-buttons', key: 'frame' } as const, END)
 const TABS: [Tab, string][] = [['overview', 'Overview'], ['agents', 'Agents'], ['terraform', 'Terraform'], ['costs', 'Costs']]
 const PHASES = ['init', 'validate', 'plan', 'apply'] as const
 
@@ -68,8 +78,24 @@ async function refresh($: EngineInterface) {
   }
 }
 
+let run = 0
+async function intro($: EngineInterface) {
+  const mine = ++run // a newer open takes over
+  try {
+    for (let i = 0; i <= END && mine === run; i++) {
+      await update($, frame, () => i)
+      await $.clock.sleep(50)
+    }
+  } finally {
+    if (mine === run) await update($, frame, () => END)
+  }
+}
+
 async function openPanel($: EngineInterface) {
-  await $.ui.open({ id: PANE, title: 'Terraform Builder' })
+  void intro($).catch(() => {})
+  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Terraform Builder' })
+  // Not drawn (a narrow window, when nobody asked): leave the minimized row, which opens it by a press.
+  await update($, minimized, () => !isPlaced)
   void refresh($).catch(() => $.ui.toast('board: could not read the data'))
 }
 
@@ -82,9 +108,22 @@ export const register: Register = (on) => {
     await $.command.register({ name: 'tf-panel', description: 'Show the Terraform Builder panel' })
     $.clock.every(15000, async () => {
       const isShown = (await $.ui.panes()).some((p) => p.id === PANE && p.isPlaced)
-      if (isShown) await refresh($).catch(() => {})
+      if (isShown || (await read($, minimized))) await refresh($).catch(() => {})
     })
     return next(e)
+  })
+
+  // The skill typed as a command or run by Claude; the board skill is only the browser page.
+  on('skill.prompt', async ($, e, next) => {
+    if (/^terraform-builder(:(?!board$)|$)/.test(e.skill)) await openPanel($).catch(() => {})
+    return next(e)
+  })
+
+  // Closed by the person, the panel stays as a row above the prompt.
+  on('ui.close', async ($, e, next) => {
+    const result = await next(e)
+    if (e.id === PANE && e.origin.kind === 'person') await update($, minimized, () => true)
+    return result
   })
 
   on('command.run', { command: 'tf-panel' }, async ($) => {
@@ -95,6 +134,7 @@ export const register: Register = (on) => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const current = await read($, tab)
+    const at = await read($, frame)
     const summary = await read($, data)
     const agents = summary ? Object.entries(summary.agents).sort((a, b) => a[0].localeCompare(b[0])) : []
     const projects = summary ? Object.entries(summary.projects).sort((a, b) => b[1].cost - a[1].cost) : []
@@ -119,7 +159,7 @@ export const register: Register = (on) => {
           <Box flexDirection="column">
             {projects.map(([name, p]) => (
               <Box flexDirection="column">
-                <Text bold>{name}</Text>
+                <Text bold color={CYAN}>{name}</Text>
                 <Box flexDirection="row" gap={2}>
                   {PHASES.map((ph) => {
                     const { ok, fail } = p.phases[ph]
@@ -140,34 +180,55 @@ export const register: Register = (on) => {
             {projects.map(([name, p]) => (
               <Text>${p.cost.toFixed(2)} · {fmt(p.tokens)} tok · {p.sessions} sessions · {name}</Text>
             ))}
-            <Text bold>${total('cost').toFixed(2)} total (approximate prices)</Text>
+            <Text bold color={YELLOW}>${total('cost').toFixed(2)} total (approximate prices)</Text>
           </Box>
         )
       return (
         <Box flexDirection="column">
-          <Text bold>Project: {project || 'unknown'}</Text>
+          <Text bold color={YELLOW}>Project: {project || 'unknown'}</Text>
           <Text>{here ? `${fmt(here.tokens)} tokens · $${here.cost.toFixed(2)} · ${here.sessions} sessions` : 'No Terraform Builder usage in this project yet.'}</Text>
-          <Text bold>All projects</Text>
+          <Text bold color={CYAN}>All projects</Text>
           <Text>{projects.length} projects · {fmt(total('tokens'))} tokens · ${total('cost').toFixed(2)}</Text>
-          <Text bold>Working now: {working.length}</Text>
+          <Text bold color={GREEN}>Working now: {working.length}</Text>
           {working.map(([name]) => <Text color="#34d399">● {name}</Text>)}
         </Box>
       )
     }
 
+    const bar = '▓▓▒▒░░'.padStart(Math.max(0, at - TITLE.length) * 6, '█')
+
     return (
       <Box flexDirection="column" gap={1}>
-        <Text bold color={ACCENT}>TERRAFORM BUILDER</Text>
-        <Box flexDirection="row" flexWrap="wrap" gap={1}>
+        <Box flexDirection="column">
+          <Text bold>
+            {[...TITLE.slice(0, at)].map((c, i) => (
+              <Text color={NEON[(i + (at < END ? at : 0)) % NEON.length]}>{c}</Text>
+            ))}
+            {at < TITLE.length && <Text color={GREEN}>▌</Text>}
+          </Text>
+          {at < END && at > TITLE.length && <Text color={CYAN}>{bar}</Text>}
+          {at >= END && (
+            <Text>
+              <Text bold color={GREEN}>&gt;&gt; </Text>
+              <Text bold color={PINK}>{TABS.find(([id]) => id === current)?.[1].toUpperCase()}</Text>
+              <Text color={CYAN}> :: terraform agents, checks and spend</Text>
+            </Text>
+          )}
+        </Box>
+        <Box flexDirection="row" flexWrap="wrap" gap={1} borderStyle="round" borderColor={CYAN} paddingX={1}>
           {TABS.map(([id, label]) => (
             <Button key={id} plain onPress={() => void update($, tab, () => id)}>
-              <Text bold={current === id} color={current === id ? ACCENT : undefined}>{current === id ? `[${label}]` : label}</Text>
+              <Text bold color={current === id ? '#000000' : CYAN} backgroundColor={current === id ? YELLOW : undefined}>{current === id ? `[${label}]` : label}</Text>
             </Button>
           ))}
-          <Button key="reload" plain onPress={() => void refresh($).catch(() => $.ui.toast('board: could not read the data'))}><Text dimColor>↻ Refresh</Text></Button>
-          <Button key="page" plain onPress={() => void openPage($).catch(() => $.ui.toast('board: could not open the dashboard'))}><Text color="#34d399">▣ Board</Text></Button>
+          <Button key="reload" plain onPress={() => void refresh($).catch(() => $.ui.toast('board: could not read the data'))}><Text color={YELLOW}>↻ Refresh</Text></Button>
+          <Button key="page" plain onPress={() => void openPage($).catch(() => $.ui.toast('board: could not open the dashboard'))}><Text color={GREEN}>▣ Board</Text></Button>
         </Box>
-        {body()}
+        {at >= END && (
+          <Box flexDirection="column" borderStyle="round" borderColor={PINK} paddingX={1}>
+            {body()}
+          </Box>
+        )}
       </Box>
     )
   })
@@ -185,9 +246,17 @@ export const register: Register = (on) => {
     const all = summary ? Object.entries(summary.agents).sort((a, b) => a[0].localeCompare(b[0])) : []
     const agents = all
     const sum = (k: 'calls' | 'tokens' | 'cost') => agents.reduce((s, [, a]) => s + a[k], 0)
+    const isMinimized = await read($, minimized)
+    const working = agents.filter(([, a]) => a.running).length
+    const spent = summary ? Object.values(summary.projects).reduce((s, p) => s + p.cost, 0) : 0
 
     return (
       <Box flexDirection="column">
+        {isMinimized && (
+          <Button key="restore" plain onPress={() => void openPanel($)}>
+            <Text color={ACCENT}>▴ Terraform Builder panel{summary ? ` · ${working} working · $${spent.toFixed(2)}` : ''} · open</Text>
+          </Button>
+        )}
         <Box flexDirection="row" gap={2}>
           <Text bold color="#7B42BC">Terraform Builder</Text>
           <Button key="board" plain onPress={board}><Text color="#34d399">▣ Board</Text></Button>

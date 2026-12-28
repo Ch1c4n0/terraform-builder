@@ -35,10 +35,11 @@ def load_state(d):
 # ---------- dangerous commands ----------
 
 TOOL = re.compile(r'(^|[\\/])(terraform|tofu)(\.exe)?(:[\w.-]+)?$', re.I)
-SKIP_FIRST = {'echo', 'printf', 'cat', 'grep', 'rg', 'sed', 'awk', 'less', 'man', 'which', 'type'}
+SKIP_FIRST = {'echo', 'printf', 'cat', 'grep', 'rg', 'sed', 'awk', 'less', 'man', 'which', 'type', 'write-host', 'write-output'}
 
 def segments(cmd, depth=0):
     """Split the command into segments (separated by ; && | etc.) and descend into `bash -c "..."`."""
+    cmd = re.sub(r'[\\`]\r?\n', ' ', cmd)  # line continuation: \ in bash, ` in PowerShell
     cmd = cmd.replace('\n', ' ; ')
     try:
         lex = shlex.shlex(cmd, posix=False, punctuation_chars=True)
@@ -56,7 +57,7 @@ def segments(cmd, depth=0):
     if depth < 2:
         for s in list(segs):
             for prev, t in zip(s, s[1:]):  # only the text passed to a shell: bash -c "..."
-                if prev.lower() in ('-c', '-lc', '-command', '/c') and ' ' in t: segs += segments(t, depth + 1)
+                if prev.lower() in ('-c', '-lc', '-command', '/c', 'iex', 'invoke-expression') and ' ' in t: segs += segments(t, depth + 1)
     return segs
 
 def judge_tf(args):
@@ -109,7 +110,7 @@ def guard_bash(d):
     cmd = (d.get('tool_input') or {}).get('command', '')
     worst = None
     for seg in segments(cmd):
-        if not seg or seg[0] in SKIP_FIRST: continue
+        if not seg or seg[0].lower() in SKIP_FIRST: continue
         res = None
         i = next((i for i, t in enumerate(seg[:8]) if TOOL.search(t)), None)
         if i is not None: res = judge_tf(seg[i + 1:])
