@@ -3,6 +3,7 @@
 import json, os, re, sys, time, glob, argparse, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from collections import defaultdict
+import resources
 
 ROOT = os.path.join(os.path.expanduser('~'), '.claude', 'projects')
 # shortcut: USD per million tokens (in, out, cache-read, cache-write), approximate; edit when prices change.
@@ -52,7 +53,7 @@ def specialists():
 
 def collect():
     # Only sessions that used Terraform count, and only from their first Terraform signal onward.
-    projects = defaultdict(lambda: {'daily': defaultdict(lambda: {'tokens': 0, 'cost': 0.0, 'threads': 0}), 'subthreads': 0, 'tokens': 0, 'cost': 0.0, 'sessions': 0, 'phases': {p: {'ok': 0, 'fail': 0} for p in ('init', 'validate', 'plan', 'apply')}, 'reports': []})
+    projects = defaultdict(lambda: {'daily': defaultdict(lambda: {'tokens': 0, 'cost': 0.0, 'threads': 0}), 'subthreads': 0, 'tokens': 0, 'cost': 0.0, 'sessions': 0, 'phases': {p: {'ok': 0, 'fail': 0} for p in ('init', 'validate', 'plan', 'apply')}, 'reports': [], 'cwds': []})
     new_agent = lambda: {'reads': 0, 'calls': 0, 'tokens': 0, 'cost': 0.0, 'running': 0, 'daily': defaultdict(lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0})}
     agents = defaultdict(new_agent)
     for name in specialists(): agents[name]
@@ -71,6 +72,7 @@ def collect():
             if start is None: continue
             P = projects[project_name(dirname, cwd)]
             P['sessions'] += 1
+            if cwd and cwd not in P['cwds']: P['cwds'].append(cwd)
             P['daily'][(rows[start].get('timestamp') or '')[:10]]['threads'] += 1
             pending, conclusion, ts, spawned = {}, '', '', {}
             for r in rows[start:]:
@@ -128,17 +130,18 @@ PAGE = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'page.html'
 
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path.startswith('/data.json'): body, ct = json.dumps(collect()).encode(), 'application/json'
+        if self.path.startswith('/data.json'): body, ct = json.dumps(resources.add(collect())).encode(), 'application/json'
         else: body, ct = PAGE.encode(), 'text/html; charset=utf-8'
         self.send_response(200); self.send_header('Content-Type', ct); self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a): pass
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, default=8765); ap.add_argument('--once'); ap.add_argument('--json', action='store_true'); ap.add_argument('--no-open', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('--port', type=int, default=8765); ap.add_argument('--once'); ap.add_argument('--json', action='store_true'); ap.add_argument('--no-open', action='store_true'); ap.add_argument('--icons', action='store_true')
     a = ap.parse_args()
+    if a.icons: resources.download(); sys.exit()
     if a.json: print(json.dumps(collect())); sys.exit()
     if a.once:
-        data = json.dumps(collect())
+        data = json.dumps(resources.add(collect())).replace('<', '\\u003c')  # inside <script>
         open(a.once, 'w', encoding='utf8').write(PAGE.replace("await (await fetch('data.json')).json()", data))
         print(a.once); sys.exit()
     try: srv = ThreadingHTTPServer(('127.0.0.1', a.port), H)

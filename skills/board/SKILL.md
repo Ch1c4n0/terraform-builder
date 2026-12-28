@@ -18,6 +18,8 @@ Generates and serves a dashboard from the local Claude Code transcripts (`~/.cla
 - **Board**: count and success rate of `validate`, `plan` and `apply` (terraform/tofu, read from the Bash commands and their results); tokens and estimated cost per project; the reports per project (latest commands and the result of each phase).
 - **Details**: per agent (`subagent_type`), how many times it was called, tokens and cost, plus the overall total. A running agent gets the pulsing highlight color (its subagent file changed in the last 20s and not finished yet).
 
+- **Reports**: under each project name, a diagram of the resources in its `.tf` files with official cloud icons. If the page says the icons are missing, tell the user about `python <skill-dir>/scripts/board.py --icons` (downloads the vendors' packs; their terms apply) and run it only if they agree.
+
 ## Limits to mention when relevant
 
 Cost is an estimate from a fixed price table per model (`PRICES` in the script); adjust it there. "Working" is inferred from file activity, not from an official signal.
