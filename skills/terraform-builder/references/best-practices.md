@@ -57,8 +57,8 @@ variable "environment" {
   description = "Environment name, used in tags and names."
 
   validation {
-    condition     = contains(["dev", "prod"], var.environment)
-    error_message = "Use dev or prod."
+    condition     = contains(["dev", "prd"], var.environment)
+    error_message = "Use dev or prd."
   }
 }
 ```

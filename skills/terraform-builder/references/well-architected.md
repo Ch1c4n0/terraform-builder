@@ -15,6 +15,7 @@ Sources, checked in December 2026:
 - AWS: `https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html`
 - Azure: `https://learn.microsoft.com/azure/well-architected/`, with checklists per pillar and **per-service guides** (`/service-guides/`), which give the recommended configuration of each service
 - Google: `https://docs.cloud.google.com/architecture/framework`
+- Oracle Cloud: `https://docs.oracle.com/en/solutions/oci-best-practices/`, with five pillars: security and compliance, reliability and resilience, performance and cost, operational efficiency, distributed cloud. How to apply them is in `../agents/oci.md`
 
 ## How to use it without bloating the code
 

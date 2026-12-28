@@ -14,6 +14,9 @@ Follow `../references/specialist-contract.md`. You handle the `kreuzwerker/docke
 - `keep_locally = true` in `docker_image` avoids deleting from the computer, on `destroy`, an image that other projects use.
 - `docker_container` has `restart = "no"` by default.
 - `wait = true` only works with a `healthcheck` defined.
+- `wait_timeout` defaults to 60 seconds: raise it for a database that takes long to start.
+- `docker_image` does not download a new version of the same tag by itself: use `pull_triggers` with the digest from the `docker_registry_image` data source.
+- Limits: `memory` (in MB) and `cpus`. Hardening: `user`, `read_only = true` and `capabilities { drop = [...] }`. Log rotation: `log_opts`, according to the `log_driver`.
 
 ## Cautions
 - Tutorials use `nginx:latest`. Replace it with a pinned version: `latest` changes without notice.
@@ -22,3 +25,11 @@ Follow `../references/specialist-contract.md`. You handle the `kreuzwerker/docke
 - Containers talk to each other by name on their own `docker_network`. Publish a port only for what the person accesses from the computer.
 - Environments on the same machine need different names and external ports.
 - `validate.py` checks the code without needing access to the project's Docker; `apply` needs it open.
+
+## Done when
+Return the ones that apply to the request and its level:
+- Every image has a pinned version, with no `latest`.
+- Published ports use `ip = "127.0.0.1"`, unless the person asked for access from the network.
+- Data that matters is in a `docker_volume`.
+- No password in `env`.
+- Containers that others depend on have a `healthcheck`.

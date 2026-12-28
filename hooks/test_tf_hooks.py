@@ -79,4 +79,13 @@ with tempfile.TemporaryDirectory() as t:
     assert call('context', cwd=t)[0] == ''
     Path(t, 'main.tf').write_text('')
     assert call('context', cwd=t)[0] == 'ctx'
+# agent log: the name comes from the call's description; without it, the type stays
+sys.path.insert(0, str(HERE)); import tf_hooks
+with tempfile.TemporaryDirectory() as t:
+    Path(t, 'agent-1.meta.json').write_text(json.dumps({'description': 'terraform-builder:security-reviewer'}))
+    Path(t, 'agent-2.meta.json').write_text(json.dumps({'description': 'other work'}))
+    name = lambda n: tf_hooks.agent_name({'agent_type': 'general-purpose', 'agent_transcript_path': str(Path(t, n))})
+    assert name('agent-1.jsonl') == 'security-reviewer'
+    assert name('agent-2.jsonl') == name('missing.jsonl') == 'general-purpose'
+    assert tf_hooks.agent_name({}) is None
 print('ok')

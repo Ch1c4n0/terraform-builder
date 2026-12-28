@@ -192,7 +192,7 @@ def stop(d):
         notify(f"Claude finished in {Path(d.get('cwd') or '.').name}")
 
 RULES = ("terraform-builder rules: never run apply, destroy or state commands (hooks block them or ask for confirmation); "
-         "validate before delivering; do not commit state or .tfvars with secrets; the delivery has an 'Agents' line listing the agents called and what the review changed.")
+         "validate before delivering; do not commit state or .tfvars with secrets; the delivery has an 'Agents' line listing the agents called and what the review changed. Medium, large or production work goes through security-reviewer and simplicity-reviewer before the delivery.")
 
 def context(d):
     cwd = d.get('cwd') or '.'
@@ -206,11 +206,19 @@ def context(d):
     out({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext':
         f"Terraform in this project: {ver}. Docker: {'yes' if shutil.which('docker') else 'no'}. Folders with .tf: {', '.join(dirs)}.\n{RULES}"}})
 
+def agent_name(d):
+    """The specialists run as generic subagents: their name is in the call's description, kept next to the transcript."""
+    try:
+        meta = Path(d['agent_transcript_path']).with_suffix('.meta.json')
+        return re.search(r'terraform-builder:([\w-]+)', json.loads(meta.read_text(encoding='utf-8'))['description']).group(1)
+    except (KeyError, TypeError, AttributeError, OSError, ValueError):
+        return d.get('agent_type')
+
 def log_agent(d):
     if not is_tf_project(d.get('cwd')): return
     f = Path.home() / '.claude' / 'terraform-builder' / 'subagents.jsonl'
     f.parent.mkdir(parents=True, exist_ok=True)
-    row = {'ts': int(time.time()), 'session': d.get('session_id'), 'agent': d.get('agent_type'), 'id': d.get('agent_id'), 'cwd': d.get('cwd')}
+    row = {'ts': int(time.time()), 'session': d.get('session_id'), 'agent': agent_name(d), 'id': d.get('agent_id'), 'cwd': d.get('cwd')}
     with f.open('a', encoding='utf-8') as fh: fh.write(json.dumps(row) + '\n')
 
 HOOKS = {'guard-bash': guard_bash, 'guard-files': guard_files, 'after-edit': after_edit, 'stop': stop, 'context': context, 'log-agent': log_agent}
