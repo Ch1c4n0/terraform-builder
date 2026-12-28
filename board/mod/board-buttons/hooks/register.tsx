@@ -40,17 +40,16 @@ const COLORS = ['#7c83ff', '#34d399', '#fb923c', '#f472b6', '#2dd4bf', '#facc15'
 
 const fmt = (n: number) => (n < 1e3 ? `${n}` : n < 1e6 ? `${(n / 1e3).toFixed(1)}k` : `${(n / 1e6).toFixed(1)}M`)
 
-// The board script ships as a skill of the terraform-builder plugin, or alone in ~/.claude/skills/board.
+// The board script of the installed plugin; a copy by hand in ~/.claude/skills/board only when there is no plugin,
+// so an old copy cannot hide the newer one. The cache folders are commit hashes, so their order says nothing.
 async function findScript($: EngineInterface, home: string) {
-  const own = `${home}/.claude/skills/board/scripts/board.py`
-  if (await $.fs.exists(own)) return own
-  const base = `${home}/.claude/plugins/cache/terraform-builder/terraform-builder`
-  const versions = await $.fs.list(base).catch(() => [])
-  for (const v of versions.reverse()) {
-    const p = `${base}/${v.name}/skills/board/scripts/board.py`
-    if (await $.fs.exists(p)) return p
-  }
-  return own
+  const installed = await $.fs
+    .read(`${home}/.claude/plugins/installed_plugins.json`)
+    .then((text) => JSON.parse(String(text)).plugins['terraform-builder@terraform-builder'][0].installPath as string)
+    .catch(() => '')
+  const plugin = `${installed}/skills/board/scripts/board.py`
+  if (installed && (await $.fs.exists(plugin))) return plugin
+  return `${home}/.claude/skills/board/scripts/board.py`
 }
 
 async function paths($: EngineInterface) {
@@ -141,10 +140,17 @@ function titleSvg(at: number, hue: (i: number) => string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="84" viewBox="0 0 320 84" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" letter-spacing="2">${lines.join('')}</svg>`
 }
 
+// VS Code starts the session before its view connects: the panel then waits for it.
+let isPending = false
+function openPending($: EngineInterface) {
+  if (!isPending) return
+  isPending = false
+  void openPanel($).catch(() => {})
+}
+
 export const register: Register = (on) => {
   // The current project, named as board.py names it: the folder of the session.
   let project = ''
-
   on('session.start', async ($, e, next) => {
     project = e.cwd.split(/[\\/]/).filter(Boolean).pop() ?? ''
     await update($, frame, () => END) // a reload may have cut an intro, or 0.5.0 rested lower
@@ -157,9 +163,25 @@ export const register: Register = (on) => {
     // Not awaited, so the session does not wait for it. A panel the person closed stays closed.
     if (!(await read($, minimized))) {
       void hasTerraform($, e.cwd)
-        .then((found) => (found ? openPanel($) : undefined))
+        .then(async (found) => {
+          if (!found) return
+          isPending = true
+          if ((await $.session.surfaces()).length) openPending($)
+        })
         .catch(() => {})
     }
+    return next(e)
+  })
+
+  on('session.attach', async ($, e, next) => {
+    const result = await next(e)
+    openPending($)
+    return result
+  })
+
+  // In case no attach is raised: by the first prompt there is a view.
+  on('prompt.submit', async ($, e, next) => {
+    openPending($)
     return next(e)
   })
 
@@ -324,12 +346,7 @@ export const register: Register = (on) => {
         <Box mono flexDirection="column">
           {title}
           {!isIntro && <Text bold color={GREEN}>&gt;&gt; {TABS.find(([id]) => id === current)?.[1].toUpperCase()} :: agents · checks · spend</Text>}
-          {/* Outside the terminal Text has no size, so small type is a drawing. */}
-          {!isIntro && (svg ? (
-            <svg.Svg source={`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="14" font-family="Segoe UI, Arial, sans-serif" font-size="10"><text x="0" y="11" fill="#9ca3af">${CREDIT}</text></svg>`} alt={CREDIT} />
-          ) : (
-            <Text dimColor>{CREDIT}</Text>
-          ))}
+          {!isIntro && <Text color={CYAN}>{CREDIT}</Text>}
         </Box>
         {isIntro ? (
           <Box mono flexDirection="column">
