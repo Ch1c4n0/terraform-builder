@@ -31,6 +31,17 @@ assert bash('terraform import aws_s3_bucket.a b') == 'ask'
 for ok in ('terraform plan', 'terraform plan -destroy', 'terraform validate', 'terraform fmt -check', 'terraform state list',
            'echo terraform destroy', 'git commit -m "terraform destroy docs"', 'cd terraform && ls', 'ls terraform/', 'grep destroy main.tf'):
     assert bash(ok) == '', ok
+# PowerShell: the matcher has to include it, and its syntax has to be understood
+assert 'PowerShell' in json.loads((HERE / 'hooks.json').read_text())['hooks']['PreToolUse'][0]['matcher'].split('|')
+def ps(cmd): return call('guard-bash', tool_name='PowerShell', tool_input={'command': cmd}, cwd='.')[0]
+for bad in ('terraform destroy', '& "C:\\Program Files\\Terraform\\terraform.exe" destroy', 'Set-Location prd; terraform destroy',
+            'if ($?) { terraform apply -auto-approve }', 'terraform `\n  destroy', 'pwsh -Command "terraform destroy"',
+            'Invoke-Expression "terraform destroy"', 'terraform apply `\r\n -auto-approve'):
+    assert ps(bad) == 'deny', bad
+assert bash('terraform \\\n destroy') == 'deny'
+assert ps('terraform apply tfplan') == 'ask'
+for ok in ('Write-Host terraform destroy', 'terraform plan', 'Get-ChildItem terraform'):
+    assert ps(ok) == '', ok
 # git
 assert bash('git add terraform.tfstate') == 'deny'
 assert bash('git add .terraform/providers') == 'deny'

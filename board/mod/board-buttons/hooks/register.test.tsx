@@ -30,3 +30,34 @@ test('each tab shows its data', async ($, on) => {
     await ui.unmount()
   }
 })
+
+test('the skill opens the panel; where it cannot be drawn, the minimized row stays', async ($, on) => {
+  const opened: string[] = []
+  let isPlaced = true
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: isPlaced ? { isPlaced } : { isPlaced, reason: 'narrow' } }
+  })
+  on('ui.toast', () => ({ value: undefined }))
+  on('skill.prompt', (_, e) => ({ text: e.text }))
+  on('ui.render', ($, e) => {
+    const { Box } = $.ui.resolve(e)
+    return <Box />
+  })
+  const band = () => $.ui.mount({ plugin: 'board-buttons', component: 'AbovePrompt', requestId: 'band', surface: 'vscode', props: { isWorking: false, hasSurvey: false, bodyColumns: 80 } as never })
+
+  await $.skill.prompt({ skill: 'terraform-builder:board', text: '' })
+  expect(opened.length).toBe(0)
+
+  await $.skill.prompt({ skill: 'terraform-builder:terraform-builder', text: '' })
+  expect(opened).toEqual(['tf-panel'])
+  let ui = await band()
+  expect(await ui.find({ type: 'Text', text: /panel/ })).toBeUndefined()
+  await ui.unmount()
+
+  isPlaced = false
+  await $.skill.prompt({ skill: 'terraform-builder:aws', text: '' })
+  ui = await band()
+  expect(await ui.find({ type: 'Text', text: /Terraform Builder panel/ })).toBeDefined()
+  await ui.unmount()
+})
