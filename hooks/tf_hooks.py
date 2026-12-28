@@ -32,6 +32,66 @@ def load_state(d):
     try: return json.loads(state_file(d).read_text())
     except Exception: return {}
 
+# ---------- mandatory agent of the provider ----------
+
+AGENT_OF = {'aws': 'aws', 'awscc': 'aws', 'azurerm': 'azure', 'azuread': 'azure', 'azapi': 'azure', 'azurestack': 'azure', 'google': 'gcp', 'google-beta': 'gcp', 'oci': 'oci', 'docker': 'docker'}
+UTILITY = {'random', 'null', 'local', 'tls', 'time', 'archive', 'http', 'external', 'template', 'terraform', 'cloudinit', 'test'}  # no cloud of their own
+BLOCK = re.compile(r'^\s*(?:resource|data|ephemeral)\s+"([a-z0-9-]+)_\w+"|^\s*provider\s+"([\w-]+)"', re.M)
+SOURCE = re.compile(r'^\s*source\s*=\s*"[^"\s]*/([\w-]+)"', re.M)
+DATABASE = re.compile(r'^\s*resource\s+"(aws_(?:db_instance|rds_\w+|dynamodb_table|elasticache_\w+|docdb_\w+|neptune_\w+|redshift\w*)|azurerm_(?:postgresql|mysql|mssql|cosmosdb|redis|managed_redis)\w*|google_(?:sql|redis|spanner|firestore|bigtable|alloydb)_\w+|oci_(?:database|mysql|psql|nosql|redis)_\w+)"', re.M)
+NAMED = {'aws': r'aws|amazon web services', 'azure': r'azure|azurerm|azuread|entra id', 'gcp': r'gcp|google cloud|cloud run', 'oci': r'oci|oracle cloud', 'docker': r'docker'}
+ABOUT_TF = re.compile(r'terraform|tofu|\bhcl\b|\.tf\b|\biac\b|infra', re.I)
+NOT_TYPED = re.compile(r'<task-notification|<agent-message|\[SYSTEM NOTIFICATION')
+MAX_DENIES = 3  # shortcut: then the action passes, so a session that cannot open subagents is not stuck; make it strict if hooks ever learn which tools exist
+
+def agents_for(text):
+    """Agents that must run for this Terraform code: the provider's, or the researcher for one without a specialist."""
+    names = {a or b for a, b in BLOCK.findall(text)} | {s for s in SOURCE.findall(text) if s in AGENT_OF}
+    return {AGENT_OF.get(n, 'researcher') for n in names - UTILITY}
+
+def folder_agents(folder):
+    p, found = Path(folder), set()
+    for g in ('*.tf', '*/*.tf', '*/*/*.tf'):
+        for f in list(p.glob(g))[:100]:
+            if '.terraform' not in f.parts: found |= agents_for(f.read_text(encoding='utf-8', errors='replace'))
+    return found
+
+def mark(d, name):
+    """Marker file of this session: one file each, because agents can finish at the same time."""
+    return Path(tempfile.gettempdir()) / f"tf-agents-{re.sub(r'[^0-9A-Za-z-]', '', str(d.get('session_id', 'x')))}" / name
+
+def touch(f, text=''):
+    f.parent.mkdir(exist_ok=True); f.write_text(text)
+
+def since_request(d, name):
+    """The marker, if it was written after the person's last request."""
+    f, req = mark(d, name), mark(d, 'request')
+    return f if f.is_file() and (not req.is_file() or f.stat().st_mtime_ns >= req.stat().st_mtime_ns) else None
+
+def require_agents(d, names):
+    """Denies the action while an agent of the provider has not answered for this request. True if it denied."""
+    if d.get('agent_id'): return False  # subagents are the ones called: they do not call others
+    missing = sorted(n for n in names if not since_request(d, n))
+    if not missing: return False
+    seen = since_request(d, 'denied')
+    count = int(seen.read_text() or 0) if seen else 0
+    if count >= MAX_DENIES: return False
+    touch(mark(d, 'denied'), str(count + 1))
+    folder = (Path(__file__).resolve().parent.parent / 'skills' / 'terraform-builder' / 'agents').as_posix()
+    pre('deny', f"Mandatory agent not run for this request: {', '.join(missing)}. Open one subagent for each, with the description starting with "
+                f"{' / '.join('`terraform-builder:' + n + '`' for n in missing)} and the prompt \"Read and follow: {folder}/<agent>.md\" plus the request, project, context and level. "
+                "Reading the file yourself does not count. Wait for the answers, then repeat this action.")
+    return True
+
+def new_request(d):
+    text = d.get('prompt') or ''
+    if NOT_TYPED.search(text): return
+    if len(text.split()) >= 4: touch(mark(d, 'request'))  # "yes, go on" continues the previous request
+    named = [a for a, rx in NAMED.items() if re.search(rf'\b(?:{rx})\b', text, re.I)]
+    if named and (ABOUT_TF.search(text) or is_tf_project(d.get('cwd'))):
+        out({'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit', 'additionalContext':
+            f"terraform-builder: if this request involves Terraform code (create, change, review, explain or run a command on it), running the {', '.join(named)} agent as a subagent is mandatory, even if the request is small."}})
+
 # ---------- dangerous commands ----------
 
 TOOL = re.compile(r'(^|[\\/])(terraform|tofu)(\.exe)?(:[\w.-]+)?$', re.I)
@@ -117,7 +177,23 @@ def guard_bash(d):
         if res is None and seg[0] == 'git': res = judge_git(seg[1:], d.get('cwd'))
         if res and (worst is None or res[0] == 'deny'): worst = res
         if worst and worst[0] == 'deny': break
-    if worst: pre(*worst)
+    if worst and worst[0] == 'deny' or not require_agents(d, command_agents(d, cmd)):
+        if worst: pre(*worst)
+
+def command_agents(d, cmd):
+    """Agents of the folder where a terraform command (or the skill's validate.py) runs."""
+    cwd, found = Path(d.get('cwd') or '.'), set()
+    for seg in segments(cmd):
+        if not seg or seg[0].lower() in SKIP_FIRST: continue
+        if seg[0].lower() in ('cd', 'set-location', 'pushd') and len(seg) > 1: cwd = cwd / seg[-1]; continue
+        i = next((i for i, t in enumerate(seg[:8]) if TOOL.search(t) or t.endswith('validate.py')), None)
+        if i is None: continue
+        args = seg[i + 1:]
+        if not args or args[0] in ('version', '-version', '--version', '-help', '--help', 'login', 'logout'): continue
+        target = next((a.split('=', 1)[1] for a in args if a.startswith('-chdir=')), None)
+        if seg[i].endswith('validate.py'): target = next((a for a in args if not a.startswith('-')), None)
+        found |= folder_agents(cwd / (target or '.').strip('"\''))
+    return found
 
 def guard_files(d):
     tool, path = d.get('tool_name'), (d.get('tool_input') or {}).get('file_path') or (d.get('tool_input') or {}).get('notebook_path') or ''
@@ -129,6 +205,13 @@ def guard_files(d):
     if kind == 'hard': pre('deny', 'State and .terraform/ must not be edited by hand. Use terraform state/init.')
     elif path.replace('\\', '/').endswith('/.terraform.lock.hcl') or path == '.terraform.lock.hcl':
         pre('deny', 'The lockfile is generated by terraform init. To update it, use terraform init -upgrade.')
+    elif path.endswith('.tf'):
+        i = d.get('tool_input') or {}
+        text = '\n'.join([i.get('content') or '', i.get('new_string') or ''] + [e.get('new_string') or '' for e in i.get('edits') or []])
+        f = Path(d.get('cwd') or '.') / path
+        old = f.read_text(encoding='utf-8', errors='replace') if f.is_file() else ''
+        need = agents_for(text) | agents_for(old) or (folder_agents(f.parent) if f.parent.is_dir() else set())
+        require_agents(d, need | ({'database'} if DATABASE.search(text) else set()))
 
 # ---------- after editing ----------
 
@@ -191,7 +274,7 @@ def stop(d):
     if is_tf_project(d.get('cwd')) or load_state(d):
         notify(f"Claude finished in {Path(d.get('cwd') or '.').name}")
 
-RULES = ("terraform-builder rules: never run apply, destroy or state commands (hooks block them or ask for confirmation); "
+RULES = ("terraform-builder rules: every request about Terraform code runs the agent of its provider (aws, azure, gcp, oci, docker; researcher for the others) as a subagent, even a small one or a single command; never run apply, destroy or state commands (hooks block them or ask for confirmation); "
          "validate before delivering; do not commit state or .tfvars with secrets; the delivery has an 'Agents' line listing the agents called and what the review changed. Medium, large or production work goes through security-reviewer and simplicity-reviewer before the delivery.")
 
 def context(d):
@@ -215,13 +298,15 @@ def agent_name(d):
         return d.get('agent_type')
 
 def log_agent(d):
+    name = agent_name(d)
+    if re.fullmatch(r'[a-z][a-z-]+', name or ''): touch(mark(d, name))
     if not is_tf_project(d.get('cwd')): return
     f = Path.home() / '.claude' / 'terraform-builder' / 'subagents.jsonl'
     f.parent.mkdir(parents=True, exist_ok=True)
-    row = {'ts': int(time.time()), 'session': d.get('session_id'), 'agent': agent_name(d), 'id': d.get('agent_id'), 'cwd': d.get('cwd')}
+    row = {'ts': int(time.time()), 'session': d.get('session_id'), 'agent': name, 'id': d.get('agent_id'), 'cwd': d.get('cwd')}
     with f.open('a', encoding='utf-8') as fh: fh.write(json.dumps(row) + '\n')
 
-HOOKS = {'guard-bash': guard_bash, 'guard-files': guard_files, 'after-edit': after_edit, 'stop': stop, 'context': context, 'log-agent': log_agent}
+HOOKS = {'new-request': new_request, 'guard-bash': guard_bash, 'guard-files': guard_files, 'after-edit': after_edit, 'stop': stop, 'context': context, 'log-agent': log_agent}
 
 if __name__ == '__main__':
     try:

@@ -28,11 +28,25 @@ Ask only about what changes the result and cannot safely be assumed (the cloud, 
 
 | Request | How to work |
 |---|---|
-| **Small**: up to about 5 resources, one service | Alone, reading the cloud file in `agents/` |
+| **Small**: up to about 5 resources, one service | The provider's agent, and you write |
 | **Medium/large**: several services, reusable module, production | 2 to 4 specialists, then the two reviewers |
 | **Review** of existing code | Validate first, then the two reviewers |
 
-Agents spend time and tokens. For an S3 bucket they only get in the way; for a network with a cluster and a database they find what slipped through.
+**The provider's agent is mandatory in every request.** If the request names a provider, or the code belongs to one, run its agent as a subagent before writing, changing, reviewing or explaining the code, and before running a command on it (`validate`, `plan`...). Size does not matter: one bucket or one command also counts. Reading the agent's file yourself does not replace it.
+
+| The request or the code has | Agent |
+|---|---|
+| AWS (`aws_*`, `awscc_*`) | `aws` |
+| Azure (`azurerm_*`, `azuread_*`, `azapi_*`) | `azure` |
+| Google Cloud (`google_*`) | `gcp` |
+| Oracle Cloud (`oci_*`) | `oci` |
+| Docker (`docker_*`) | `docker` |
+| Another provider (Cloudflare, Kubernetes, GitHub...) | `researcher` |
+| Creating or changing a database or cache, in any cloud | also `database` |
+
+With two providers, run both. Once per request is enough: a "yes, go on" does not need another round. A hook blocks writing `.tf` files and running Terraform until the agent has answered.
+
+Beyond these, call only the agents with a decision to make: each one spends time and tokens.
 
 ### 3. Research
 Read `references/mcp.md` and confirm the provider version and the arguments of each resource **before** writing. The file also says what to do without the MCP connected. For questions about Terraform itself (state, modules, secrets, tests), the source is developer.hashicorp.com: the addresses are in `references/official-sources.md`. With specialists, this research is theirs.
@@ -89,14 +103,14 @@ Use the format at the end of this file.
 | Development | `development.md` | Publishing an application, creating a reusable module, tests |
 | Researcher | `researcher.md` | Provider without a specialist (Cloudflare, Kubernetes, GitHub...) |
 
-Choose by the request, **2 to 4**: the cloud one and those of the areas that actually have a decision to make. Each agent costs tokens and brings recommendations; calling all of them makes the code bigger, not better. If the person asks for a specialist by name, call that one.
+The provider's agent always runs (step 2). For medium and large work choose **2 to 4** in total: the cloud one and those of the areas that actually have a decision to make. Each agent costs tokens and brings recommendations; calling all of them makes the code bigger, not better. If the person asks for a specialist by name, call that one.
 
 Examples:
 - "Containerized API with Postgres on Azure" → Azure, database, development
 - "GitHub Actions pipeline for my AWS Terraform" → AWS, DevOps
 - "Same application on AWS and GCP" → AWS, GCP, infrastructure, one folder per cloud
 
-For a small request, do not open an agent: read the cloud file yourself. The verified points prevent errors that validation does not catch.
+For a small request, run only the provider's agent (and `database`, if there is one). The verified points in its file prevent errors that validation does not catch.
 
 ### Reviewers (after validation passes)
 
@@ -145,7 +159,7 @@ Deliver the files and a short message, in the person's language and without unex
 **Validation**: each step as passed / failed / did not run (and why).
 **Assumed**: choices the person may want to change, with those that generate cost.
 **Well-Architected** (production only): one line per pillar where there was a decision or a trade-off.
-**Agents**: who was called and how many reviewer findings were applied or discarded, with the reason for each discard. Or "none (small request)", or "roles played in sequence, without independent review".
+**Agents**: who was called and how many reviewer findings were applied or discarded, with the reason for each discard. Or "roles played in sequence, without independent review".
 **How to use**: commands (init, plan, apply) and in which folder to run them, starting with dev, with a warning that apply creates real resources.
 ```
 

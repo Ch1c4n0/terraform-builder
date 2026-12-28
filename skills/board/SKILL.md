@@ -16,6 +16,7 @@ Generates and serves a dashboard from the local Claude Code transcripts (`~/.cla
 ## What the dashboard shows
 
 - **Board**: count and success rate of `validate`, `plan` and `apply` (terraform/tofu, read from the Bash commands and their results); tokens and estimated cost per project; the reports per project (latest commands and the result of each phase).
+- **Agents called by each project**: for each request the person typed, which agents ran and how many times. The Dashboard shows the last 3 requests of each project; Reports shows all of them.
 - **Details**: per agent (`subagent_type`), how many times it was called, tokens and cost, plus the overall total. A running agent gets the pulsing highlight color (its subagent file changed in the last 20s and not finished yet).
 
 - **Reports**: under each project name, a diagram of the resources in its `.tf` files with official cloud icons. Each diagram has buttons to download it as a PNG image or a draw.io file. If the page says the icons are missing, tell the user about `python <skill-dir>/scripts/board.py --icons` (downloads the vendors' packs; their terms apply) and run it only if they agree.

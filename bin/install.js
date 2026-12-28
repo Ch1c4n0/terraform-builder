@@ -19,7 +19,7 @@ for (const s of skills) {
   fs.rmSync(path.join(target, s), { recursive: true, force: true })
   fs.cpSync(path.join(__dirname, '..', 'skills', s), path.join(target, s), {
     recursive: true,
-    filter: (src) => !['__pycache__', 'evals'].includes(path.basename(src)),
+    filter: (src) => path.basename(src) !== '__pycache__',
   })
 }
 console.log(`Installed ${skills.join(', ')} in ${target}\nOpen Claude Code in this folder and use /terraform-builder or /board.`)

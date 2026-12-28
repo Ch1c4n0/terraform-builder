@@ -88,4 +88,37 @@ with tempfile.TemporaryDirectory() as t:
     assert name('agent-1.jsonl') == 'security-reviewer'
     assert name('agent-2.jsonl') == name('missing.jsonl') == 'general-purpose'
     assert tf_hooks.agent_name({}) is None
+# mandatory agent: blocked until the provider's agent answers, once per request
+assert tf_hooks.agents_for('resource "azurerm_subnet" "a" {}\nresource "random_id" "b" {}') == {'azure'}
+assert tf_hooks.agents_for('provider "google-beta" {}\nmodule "v" {\n  source = "terraform-aws-modules/vpc/aws"\n}\nmodule "x" {\n  source = "../modules/app"\n}') == {'gcp', 'aws'}
+assert tf_hooks.agents_for('resource "cloudflare_record" "a" {}') == {'researcher'}
+import shutil, uuid
+with tempfile.TemporaryDirectory() as t:
+    sid = 'test-' + uuid.uuid4().hex
+    def ev(name, **k): return call(name, session_id=sid, cwd=t, **k)
+    def write(text, name='main.tf', **k): return ev('guard-files', tool_name='Write', tool_input={'file_path': str(Path(t, name)), 'content': text}, **k)[0]
+    def cmd(c): return ev('guard-bash', tool_name='Bash', tool_input={'command': c})
+    def finish(agent):
+        Path(t, 'agent-9.meta.json').write_text(json.dumps({'description': 'terraform-builder:' + agent})); ev('log-agent', agent_transcript_path=str(Path(t, 'agent-9.jsonl')))
+    AZ = 'resource "azurerm_resource_group" "a" {}'
+    try:
+        env = dict(os.environ); os.environ['HOME'] = os.environ['USERPROFILE'] = t  # the agent log goes to the temporary folder
+        assert '"additionalContext"' in ev('new-request', prompt='create a terraform bucket on Azure')[1].stdout
+        assert write(AZ) == 'deny'
+        assert write(AZ, agent_id='sub1') == '' and write('variable "x" {}', 'variables.tf') == ''
+        finish('aws'); assert write(AZ) == 'deny'
+        finish('azure'); assert write(AZ) == ''
+        assert write('resource "azurerm_postgresql_flexible_server" "a" {}') == 'deny'
+        Path(t, 'main.tf').write_text(AZ)
+        assert cmd('terraform validate')[0] == ''
+        ev('new-request', prompt='yes'); ev('new-request', prompt='<task-notification> agent finished its work now'); assert cmd('terraform validate')[0] == ''
+        ev('new-request', prompt='now run the plan again please')
+        r = cmd('terraform plan')[1].stdout; assert 'azure' in r and '"deny"' in r
+        assert cmd('terraform version')[0] == '' and cmd('ls')[0] == ''
+        assert cmd(f'cd / && terraform -chdir="{Path(t).as_posix()}" validate')[0] == 'deny'
+        assert write('variable "x" {}', 'variables.tf') == 'deny'
+        assert cmd('terraform plan')[0] == ''  # after 3 blocks it lets go
+        assert cmd('terraform destroy')[0] == 'deny'
+    finally:
+        os.environ.clear(); os.environ.update(env); shutil.rmtree(tf_hooks.mark({'session_id': sid}, 'x').parent, ignore_errors=True)
 print('ok')

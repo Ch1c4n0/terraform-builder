@@ -352,7 +352,7 @@ Duas formas de começar, as duas vindas do plugin:
 
 | Você digita | O que acontece |
 |---|---|
-| `/terraform-builder:terraform-builder <pedido>` | A skill decide sozinha: pedido pequeno, sem agente; maior, de 2 a 4 especialistas e depois os revisores. |
+| `/terraform-builder:terraform-builder <pedido>` | A skill decide: o agente do provider sempre roda, mesmo em pedido pequeno; os maiores têm de 2 a 4 especialistas e depois os revisores. |
 | `/terraform-builder:aws <pedido>` | Força o especialista `aws` como subagente, mesmo em pedido pequeno. |
 
 Há um comando por agente, com o mesmo nome do arquivo em `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `database`, `infrastructure`, `devops`, `development`, `researcher`, e os revisores `security-reviewer`, `simplicity-reviewer`, `architecture-reviewer`, `lifecycle-reviewer` e `plan-challenger`. Digite `/terraform-builder:` para ver a lista.
@@ -409,7 +409,7 @@ Entender → Escolher o tamanho → Pesquisar → Organizar → Escrever → Val
 ```
 
 1. **Entender:** lê os seus `.tf` existentes e pergunta só o que muda o resultado.
-2. **Escolher o tamanho:** pedidos pequenos rodam sozinhos; os maiores chamam de 2 a 4 especialistas.
+2. **Escolher o tamanho:** o agente do provider sempre roda; pedidos maiores chamam de 2 a 4 especialistas.
 3. **Pesquisar:** confirma versões e argumentos na documentação oficial.
 4. **Organizar:** arquivos por recurso, pastas por ambiente.
 5. **Escrever:** segue o guia de estilo da HashiCorp e as boas práticas da nuvem.
@@ -510,6 +510,7 @@ O plugin traz hooks em `hooks/hooks.json` que rodam sozinhos (Python 3, sem paco
 | **Validar** | Depois de editar `.tf` | Roda `terraform validate` naquela pasta, só se ela já foi inicializada (existe `.terraform/`), e devolve o erro ao Claude para corrigir na hora. |
 | **Segredo no código** | Depois de editar `.tf`, `.tfvars` ou `.tf.json` | Procura chaves da AWS, chaves privadas, tokens do GitHub e valores literais em campos `password`, `secret`, `token`, `api_key`. Informa a linha, nunca o valor. Coloque `# tf-hooks: ignore` na linha que você já conferiu. |
 | **Comando perigoso** | Antes de um comando Bash ou PowerShell | **Bloqueia** `destroy`, `apply -destroy`, `apply -auto-approve`, `force-unlock`, `state rm` e `state push`. **Pergunta a você** antes de `apply`, `import`, `taint`, `untaint`, `state mv` e `workspace delete`. Vale para `terraform`, `tofu`, `terraform.exe`, `docker run hashicorp/terraform`, `bash -c "..."`, `pwsh -Command "..."` e `Invoke-Expression "..."`. Texto que só cita o comando (`echo`, `git commit -m`) passa. |
+| **Agente obrigatório** | Antes de editar um `.tf` e antes de um comando do Terraform | **Bloqueia** até o agente do provider do código (`aws`, `azure`, `gcp`, `oci`, `docker`, ou `researcher` para os outros) rodar como subagente no pedido atual; também o `database`, quando se escreve um recurso de banco ou cache. `terraform version` passa. Depois de 3 bloqueios no mesmo pedido, libera a ação, para não travar uma sessão sem subagentes. |
 | **Guarda do commit** | Antes de `git add` e `git commit` | **Bloqueia** state (`*.tfstate*`) e `.terraform/`. **Pergunta** para `*.tfvars` e `.env`. Olha também o que `git add -A`, `git add .` e `commit -a` incluiriam. `.terraform.lock.hcl` e arquivos `*.example` passam. |
 | **Arquivos protegidos** | Antes de editar ou ler | **Bloqueia** editar state, `.terraform/` e `.terraform.lock.hcl` (use `terraform init -upgrade`). **Pergunta** antes de ler state, `.tfvars` e `.env`, que colocariam segredo no contexto. |
 | **Contexto** | Início da sessão, retomada e depois da compactação | Em projeto Terraform, informa ao Claude a versão do Terraform, se há Docker, quais pastas têm `.tf` e as regras de segurança. Como roda também depois da compactação, as regras não se perdem em sessão longa. |
@@ -527,7 +528,13 @@ Teste: `python hooks/test_tf_hooks.py` (precisa de `sh` e `git`).
 
 ## Testes (evals)
 
-A pasta `skills/terraform-builder/evals/` tem casos de teste no formato do `claude plugin eval`: bucket S3, Postgres privado na AWS, refatoração sem destruir, API com Postgres no Azure, dev/prd com Docker e Cloud Run em produção. Cada um lista o que uma boa resposta precisa ter.
+A pasta `evals/` tem casos de teste no formato do `claude plugin eval`: bucket S3, Postgres privado na AWS, refatoração sem destruir, API com Postgres no Azure, dev/prd com Docker e Cloud Run em produção. Cada um lista o que uma boa resposta precisa ter.
+
+```
+claude plugin eval . --runs 1 -j 3 --ablation none --no-publish --scaffold --allow-tools Write Edit Agent
+```
+
+Usa a sua conta e custa alguns dólares por rodada. No Windows só roda sem terminal, como acima, porque lá não há isolamento para ele: o código recebe nota, mas não é validado. No Linux ou macOS, acrescente `Bash` em `--allow-tools`.
 
 ## Segurança
 
