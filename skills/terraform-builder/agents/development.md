@@ -21,3 +21,17 @@ Terraform creates the infrastructure; publishing a new version of the applicatio
 ## Verification
 - `validation` for wrong input; `precondition` for what must be true beforehand; `check` to warn without blocking.
 - Tests for your own logic, with `mock_provider`: see `../references/testing.md`.
+
+## Publishing without breaking
+- **Database migration before the deployment**: run it as a separate step of the pipeline, not at the start of every instance, where several run at once. During the change, the old and the new version run together: the migration must work with both (add first, remove in a later release).
+- **Graceful shutdown**: the application must handle `SIGTERM`, finish the requests in progress and close its connections. Compare the time it needs with the grace period of the service, and raise that period if necessary.
+- **`moved` in a published module**: removing an old `moved` block is a breaking change for whoever has not updated yet. Keep the history; if the resource was renamed twice, chain the blocks (`a` → `b`, `b` → `c`).
+- **`check` does not protect**: a failure only shows a warning and the `apply` continues. For what must not go through, use `validation`, `precondition` or `postcondition`.
+
+## Done when
+Return the ones that apply to the request and its level:
+- Port, health route and memory come from the application's code or were listed under "Assumed".
+- No secret appears as a plain value in the service definition.
+- It is clear who changes the image version, Terraform or the pipeline, and the code matches.
+- Reusable modules have no `provider` block, and their inputs and outputs have a type and a description.
+- Conditional logic has a test.

@@ -43,6 +43,7 @@ def tf_signal(b):
     return b.get('name') == 'Skill' and 'terraform' in str((b.get('input') or {}).get('skill', '')).lower()
 
 AGENT_REF = re.compile(r'agents[\\/]([\w-]+)\.md')
+AGENT_LABEL = re.compile(r'terraform-builder:([\w-]+)')  # description of the subagent call, when the prompt has no path
 READ_CMD = re.compile(r'\b(cat|sed|head|tail|less|type)\b')
 
 def specialists():
@@ -97,7 +98,7 @@ def collect():
                                 for name in set(AGENT_REF.findall(cmd)):
                                     if name in agents: agents[name]['reads'] += 1
                         elif b.get('name') in ('Agent', 'Task'):
-                            ref = AGENT_REF.search((b.get('input') or {}).get('prompt', ''))
+                            ref = AGENT_REF.search((b.get('input') or {}).get('prompt', '')) or AGENT_LABEL.search((b.get('input') or {}).get('description', ''))
                             if ref and ref.group(1) in agents: spawned[b['id']] = ref.group(1); agents[ref.group(1)]['calls'] += 1; agents[ref.group(1)]['daily'][(r.get('timestamp') or '')[:10]]['calls'] += 1
                         elif b.get('name') == 'Read':
                             ref = AGENT_REF.search(str((b.get('input') or {}).get('file_path', '')))

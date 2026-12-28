@@ -18,3 +18,20 @@ Find out what forces recreation. `create_before_destroy` helps, but fails if the
 
 ## Cost
 Point out what charges even when idle: NAT, load balancer, public IP, database, Kubernetes cluster, loose disk. Suggest the cheapest option that still meets the need. Do not quote prices without checking.
+
+## DNS, certificate and health
+- **DNS**: find out who manages the domain before creating a zone. A new zone only works after the registrar points to its name servers, and that step is outside Terraform: put it in the delivery.
+- **TLS certificate**: prefer the one the cloud issues and renews. Validation by DNS depends on the zone above, and the listener must wait for the certificate to be issued. Redirect HTTP to HTTPS.
+- **Health check**: point it to a route that answers only when the application is ready. Give the application enough time to start, or it goes into a restart loop. The check should not depend on an external service: one failure there would take down every instance.
+
+## Scale and internet egress
+- **Autoscaling**: always a minimum **and** a maximum. The maximum protects the bill and also the database: number of instances times connections per instance must fit in the database limit.
+- **Egress**: ask what the application really needs to reach outside. For services of the cloud itself, a private endpoint can avoid NAT. If a partner needs a fixed IP to allow access, egress must go through a static address.
+
+## Done when
+Return the ones that apply to the request and its level:
+- Only what has to receive traffic from the internet is in a public subnet or has a public IP.
+- IP ranges are calculated and do not overlap.
+- The public address uses HTTPS with a valid certificate, or the delivery says why not.
+- The load balancer has a health check pointing to a real route, and autoscaling has a minimum and a maximum.
+- The way out to the internet was a decision, with its cost, and everything that charges while idle is in the delivery.

@@ -27,7 +27,7 @@ What you get:
 | ✅ **Validation** | `fmt`, `init`, `validate`, `terraform test`, TFLint and Trivy, using local tools or Docker |
 | 📁 **Organization** | One `.tf` file per resource and one folder per environment (`dev`, `prd`) |
 | 🧠 **Specialists** | Agents for AWS, Azure, GCP, Oracle Cloud, Docker, databases, infrastructure, DevOps and development |
-| 🏛️ **Well-Architected** | AWS, Azure and Google Cloud frameworks, applied at the level your request needs |
+| 🏛️ **Well-Architected** | AWS, Azure, Google Cloud and Oracle Cloud frameworks, applied at the level your request needs |
 | 🔒 **Safety** | Never runs `apply` or `destroy`, never writes secrets in code and reports honestly what passed |
 
 ## Installation

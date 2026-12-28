@@ -47,7 +47,7 @@ Define the structure before writing:
 The commands, the structure and the reason for each rule are in `references/organization.md`. If the person did not mention environments, use a single folder and offer dev/prd in the delivery.
 
 ### 5. Write
-One file per resource, named after the service; `main.tf` only with `terraform` and the provider. Read `references/best-practices.md`. For resources involving network, data, IAM or secrets, also read `references/security.md`. For production on AWS, Azure or GCP, read `references/well-architected.md`: it says how much of each pillar to apply without bloating the project.
+One file per resource, named after the service; `main.tf` only with `terraform` and the provider. Read `references/best-practices.md`. For resources involving network, data, IAM or secrets, also read `references/security.md`. For production on AWS, Azure, GCP or OCI, read `references/well-architected.md`: it says how much of each pillar to apply without bloating the project.
 
 ### 6. Validate
 ```bash
@@ -69,6 +69,8 @@ For a reusable module, or logic with conditionals and `validation`, write tests:
 
 ### 7. Deliver
 Use the format at the end of this file.
+
+**Before delivering medium, large or production work, confirm that `security-reviewer` and `simplicity-reviewer` really ran as subagents**, plus the others the request requires (see "Reviewers"). If one did not run, call it now. If that is not possible, write in the **Agents** line which one is missing and why: never leave it out in silence.
 
 ## Specialist agents
 
@@ -98,9 +100,11 @@ For a small request, do not open an agent: read the cloud file yourself. The ver
 
 ### Reviewers (after validation passes)
 
-`security-reviewer.md` and `simplicity-reviewer.md`, together. In production on AWS, Azure or GCP, include `architecture-reviewer.md`, which checks the code against the cloud's Well-Architected framework.
+`security-reviewer.md` and `simplicity-reviewer.md`, together. In production on AWS, Azure, GCP or OCI, include `architecture-reviewer.md`, which checks the code against the cloud's Well-Architected framework.
 
 Only when the code touches something that already exists (state, `moved`, database, recreation) or the `plan` shows `destroy` or `replace`, include `lifecycle-reviewer.md`. If there is a `plan` to review, also open `plan-challenger.md` with the request and only the plan output, without your reasoning. Neither of these applies to a new, small project.
+
+Each type of finding has one owner, so the same problem does not come back twice: `moved`, `count`/`for_each` and recreation belong to `lifecycle-reviewer` when it is called, and to `security-reviewer` when it is not.
 
 ### How to call
 
@@ -111,13 +115,20 @@ Read and follow: <skill folder>/agents/<file>.md
 Original request: <the person's text>
 Project: <path, or "new">
 Context: <cloud, environment, versions, what was assumed>
+Level: <study | production | critical>
+Done when: <reviewers only: the "Done when" items of the specialists called>
+Reviewers called: <reviewers only: names of all the reviewers in this round>
 ```
+
+Start the description of each subagent call with `terraform-builder:<agent>`, for example `terraform-builder:aws`: the Board and the log use it to know which agent ran.
+
+The level decides how much each agent demands. If the person did not say it, infer it from the request, and list it under "Assumed". `references/well-architected.md` says what each level requires.
 
 You are the one who writes the code: a single author keeps names and style consistent. Specialists and reviewers only read. Do not pass your reasoning to the reviewers, so that they do not inherit your blind spots.
 
 ### How to combine the answers
 
-1. Check in the code or the documentation whatever is decisive. Agents also make mistakes.
+1. Check in the code or the documentation whatever is decisive. Agents also make mistakes. Start with the items marked `(memory)`: confirm them before they go into the code.
 2. Resolve each "Needs from" with another specialist's answer, with a sensible default or by asking.
 3. In a conflict, this order applies: what the person asked for, data protection and security (CRITICAL and HIGH), simplicity, the specialist's preference. On resource arguments, the documentation prevails.
 4. Items under "Optional" do not go into the code. Mention at most two in the delivery.
