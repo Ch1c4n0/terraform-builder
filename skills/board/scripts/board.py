@@ -87,7 +87,7 @@ def collect():
                     if t == 'text' and r.get('type') == 'assistant' and b.get('text', '').strip():
                         conclusion, ts = b['text'].strip(), r.get('timestamp', '')
                     elif t == 'tool_use':
-                        if b.get('name') == 'Bash':
+                        if b.get('name') in ('Bash', 'PowerShell'):
                             mt = PHASE.search((b.get('input') or {}).get('command', ''))
                             if mt: pending[b['id']] = mt.group(1)
                             cmd = (b.get('input') or {}).get('command', '')
