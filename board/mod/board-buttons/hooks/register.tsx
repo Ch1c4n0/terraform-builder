@@ -7,9 +7,13 @@ const open = atom({ plugin: 'board-buttons', key: 'open' } as const, false)
 const data = atom({ plugin: 'board-buttons', key: 'data' } as const, null, { shape: 'summary-2' })
 const tab = atom({ plugin: 'board-buttons', key: 'tab' } as const, 'overview')
 const minimized = atom({ plugin: 'board-buttons', key: 'minimized' } as const, false)
+// The terraform-builder skill is at work in the current turn.
+const active = atom({ plugin: 'board-buttons', key: 'active' } as const, false)
 
 const PANE = 'tf-panel'
 const ACCENT = '#b366ff'
+const DIM = '#4b2a75'
+const GLOW = '#d68cff'
 const PINK = '#ff2d78'
 const CYAN = '#00e5ff'
 const YELLOW = '#ffb000'
@@ -108,14 +112,27 @@ export const register: Register = (on) => {
     await $.command.register({ name: 'tf-panel', description: 'Show the Terraform Builder panel' })
     $.clock.every(15000, async () => {
       const isShown = (await $.ui.panes()).some((p) => p.id === PANE && p.isPlaced)
-      if (isShown || (await read($, minimized))) await refresh($).catch(() => {})
+      const isRunning = Object.values((await read($, data))?.agents ?? {}).some((a) => a.running)
+      if (isShown || isRunning || (await read($, minimized))) await refresh($).catch(() => {})
     })
     return next(e)
   })
 
   // The skill typed as a command or run by Claude; the board skill is only the browser page.
   on('skill.prompt', async ($, e, next) => {
-    if (/^terraform-builder(:(?!board$)|$)/.test(e.skill)) await openPanel($).catch(() => {})
+    if (/^terraform-builder(:(?!board$)|$)/.test(e.skill)) {
+      await update($, active, () => true)
+      await openPanel($).catch(() => {})
+    }
+    return next(e)
+  })
+
+  // The main turn ended (a subagent's has an agentId): the border dims, unless agents still run.
+  on('turn.complete', async ($, e, next) => {
+    if (!e.agentId && (await read($, active))) {
+      await update($, active, () => false)
+      void refresh($).catch(() => {})
+    }
     return next(e)
   })
 
@@ -248,46 +265,50 @@ export const register: Register = (on) => {
     const sum = (k: 'calls' | 'tokens' | 'cost') => agents.reduce((s, [, a]) => s + a[k], 0)
     const isMinimized = await read($, minimized)
     const working = agents.filter(([, a]) => a.running).length
+    const isInUse = working > 0 || (await read($, active))
     const spent = summary ? Object.values(summary.projects).reduce((s, p) => s + p.cost, 0) : 0
 
     return (
       <Box flexDirection="column">
-        {isMinimized && (
-          <Button key="restore" plain onPress={() => void openPanel($)}>
-            <Text color={ACCENT}>▴ Terraform Builder panel{summary ? ` · ${working} working · $${spent.toFixed(2)}` : ''} · open</Text>
-          </Button>
-        )}
-        <Box flexDirection="row" gap={2}>
-          <Text bold color="#7B42BC">Terraform Builder</Text>
-          <Button key="board" plain onPress={board}><Text color="#34d399">▣ Board</Text></Button>
-          <Button key="details" plain onPress={details}><Text color="#fb923c">{isOpen ? '▾' : '▸'} Details</Text></Button>
-          <Button key="panel" plain onPress={() => void openPanel($)}><Text color={ACCENT}>◫ Panel</Text></Button>
-        </Box>
-        {isOpen && (
-          <Box flexDirection="column" paddingLeft={2}>
-            {!summary && <Text dimColor>loading…</Text>}
-            {summary && (
-              <Box flexDirection="column">
-                <Text bold>
-                  {sum('calls')} calls · {fmt(sum('tokens'))} tokens · ${sum('cost').toFixed(2)} in total
-                </Text>
-                {agents.length === 0 && <Text dimColor>no agent called</Text>}
-                <Box flexDirection="row" flexWrap="wrap" gap={2}>
-                  {agents.map(([name, a], k) => {
-                    const color = COLORS[k % COLORS.length]
-                    return (
-                      <Box key={name} flexDirection="column" flexGrow={1} minWidth={22}>
-                        <Text bold color={color}>{a.running ? '● ' : '○ '}{name}{a.running ? ' · working' : ''}</Text>
-                        <Text color={a.running ? color : undefined} dimColor={!a.running}>{a.calls}×{a.reads ? ` · ${a.reads} read` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
-                      </Box>
-                    )
-                  })}
-                </Box>
-                <Button key="refresh" plain onPress={() => void refresh($)}><Text dimColor>↻ refresh</Text></Button>
-              </Box>
-            )}
+        {/* Collapsed, the band has a purple frame: dim at rest, bright while in use. */}
+        <Box key="frame" flexDirection="column" paddingX={isOpen ? 0 : 1} borderStyle={isOpen ? undefined : 'round'} borderColor={isOpen ? undefined : isInUse ? GLOW : DIM}>
+          {isMinimized && (
+            <Button key="restore" plain onPress={() => void openPanel($)}>
+              <Text color={ACCENT}>▴ Terraform Builder panel{summary ? ` · ${working} working · $${spent.toFixed(2)}` : ''} · open</Text>
+            </Button>
+          )}
+          <Box flexDirection="row" gap={2}>
+            <Text bold color="#7B42BC">Terraform Builder</Text>
+            <Button key="board" plain onPress={board}><Text color="#34d399">▣ Board</Text></Button>
+            <Button key="details" plain onPress={details}><Text color="#fb923c">{isOpen ? '▾' : '▸'} Details</Text></Button>
+            <Button key="panel" plain onPress={() => void openPanel($)}><Text color={ACCENT}>◫ Panel</Text></Button>
           </Box>
-        )}
+          {isOpen && (
+            <Box flexDirection="column" paddingLeft={2}>
+              {!summary && <Text dimColor>loading…</Text>}
+              {summary && (
+                <Box flexDirection="column">
+                  <Text bold>
+                    {sum('calls')} calls · {fmt(sum('tokens'))} tokens · ${sum('cost').toFixed(2)} in total
+                  </Text>
+                  {agents.length === 0 && <Text dimColor>no agent called</Text>}
+                  <Box flexDirection="row" flexWrap="wrap" gap={2}>
+                    {agents.map(([name, a], k) => {
+                      const color = COLORS[k % COLORS.length]
+                      return (
+                        <Box key={name} flexDirection="column" flexGrow={1} minWidth={22}>
+                          <Text bold color={color}>{a.running ? '● ' : '○ '}{name}{a.running ? ' · working' : ''}</Text>
+                          <Text color={a.running ? color : undefined} dimColor={!a.running}>{a.calls}×{a.reads ? ` · ${a.reads} read` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
+                        </Box>
+                      )
+                    })}
+                  </Box>
+                  <Button key="refresh" plain onPress={() => void refresh($)}><Text dimColor>↻ refresh</Text></Button>
+                </Box>
+              )}
+            </Box>
+          )}
+        </Box>
         {await next(e)}
       </Box>
     )

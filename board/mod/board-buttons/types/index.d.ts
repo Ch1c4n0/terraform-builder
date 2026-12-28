@@ -6,6 +6,6 @@ export type Tab = 'overview' | 'agents' | 'terraform' | 'costs'
 
 declare module 'claude-code' {
   interface PluginState {
-    'board-buttons': { open: boolean; data: { shape: string; value: Summary | null }; tab: Tab; minimized: boolean; frame: number }
+    'board-buttons': { open: boolean; data: { shape: string; value: Summary | null }; tab: Tab; minimized: boolean; active: boolean; frame: number }
   }
 }
