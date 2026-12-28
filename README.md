@@ -352,7 +352,7 @@ Two ways to start, both from the plugin:
 
 | You type | What happens |
 |---|---|
-| `/terraform-builder:terraform-builder <request>` | The skill decides alone: small request, no agent; larger, 2 to 4 specialists, then the reviewers. |
+| `/terraform-builder:terraform-builder <request>` | The skill decides: the agent of the provider always runs, even on a small request; larger ones get 2 to 4 specialists, then the reviewers. |
 | `/terraform-builder:aws <request>` | Forces the `aws` specialist as a subagent, even on a small request. |
 
 There is one command per agent, with the same name as its file in `agents/`: `aws`, `azure`, `gcp`, `oci`, `docker`, `database`, `infrastructure`, `devops`, `development`, `researcher`, and the reviewers `security-reviewer`, `simplicity-reviewer`, `architecture-reviewer`, `lifecycle-reviewer` and `plan-challenger`. Type `/terraform-builder:` to see the list.
@@ -409,7 +409,7 @@ Understand → Choose size → Research → Organize → Write → Validate → 
 ```
 
 1. **Understand:** reads your existing `.tf` files and asks only what changes the result.
-2. **Choose size:** small requests run alone; larger ones call 2 to 4 specialists.
+2. **Choose size:** the agent of the provider always runs; larger requests call 2 to 4 specialists.
 3. **Research:** confirms versions and arguments in the official documentation.
 4. **Organize:** files per resource, folders per environment.
 5. **Write:** follows HashiCorp's style guide and the cloud's best practices.
@@ -502,7 +502,7 @@ The rule is always the same: **`main.tf` is always the provider** (the `terrafor
 
 ## Hooks
 
-The plugin ships hooks in `hooks/hooks.json` that run on their own (Python 3, no packages; no Python means they do nothing). They protect the project while Claude works and never block anything unrelated: they act only on Terraform commands, `.tf` files and Terraform projects. Any unexpected error in a hook is ignored.
+The plugin ships hooks in `hooks/hooks.json` that run on their own (Python 3, no packages; no Python means they do nothing). They protect the project while Claude works and do not block anything unrelated: they act only on Terraform commands, `.tf` files and Terraform projects. Any unexpected error in a hook is ignored.
 
 | Hook | Event | What it does |
 |---|---|---|
@@ -510,6 +510,7 @@ The plugin ships hooks in `hooks/hooks.json` that run on their own (Python 3, no
 | **Validate** | After editing a `.tf` | Runs `terraform validate` in that folder, only if it was already initialized (`.terraform/` exists), and hands the error back to Claude to fix right away. |
 | **Secret in code** | After editing a `.tf`, `.tfvars` or `.tf.json` | Looks for AWS keys, private keys, GitHub tokens and literal values in `password`, `secret`, `token`, `api_key` fields. Reports the line, never the value. Add `# tf-hooks: ignore` to a line you checked. |
 | **Dangerous command** | Before a Bash or PowerShell command | **Blocks** `destroy`, `apply -destroy`, `apply -auto-approve`, `force-unlock`, `state rm` and `state push`. **Asks you** before `apply`, `import`, `taint`, `untaint`, `state mv` and `workspace delete`. Works with `terraform`, `tofu`, `terraform.exe`, `docker run hashicorp/terraform`, `bash -c "..."`, `pwsh -Command "..."` and `Invoke-Expression "..."`. Text that only mentions a command (`echo`, `git commit -m`) passes. |
+| **Mandatory agent** | Before editing a `.tf` and before a Terraform command | **Blocks** until the agent of the code's provider (`aws`, `azure`, `gcp`, `oci`, `docker`, or `researcher` for others) has run as a subagent for the current request; also `database` when a database or cache resource is written. `terraform version` passes. After 3 blocks in the same request it lets the action through, so a session without subagents is not stuck. |
 | **Commit guard** | Before `git add` and `git commit` | **Blocks** state (`*.tfstate*`) and `.terraform/`. **Asks** for `*.tfvars` and `.env`. It also looks at what `git add -A`, `git add .` and `commit -a` would include. `.terraform.lock.hcl` and `*.example` files pass. |
 | **Protected files** | Before editing or reading | **Blocks** editing state, `.terraform/` and `.terraform.lock.hcl` (use `terraform init -upgrade`). **Asks** before reading state, `.tfvars` and `.env`, which would put secrets in the context. |
 | **Context** | Session start, resume and after compaction | In a Terraform project, tells Claude the Terraform version, whether Docker exists, which folders have `.tf` and the safety rules. Because it also runs after compaction, the rules are not lost in a long session. |
@@ -527,7 +528,13 @@ Test: `python hooks/test_tf_hooks.py` (needs `sh` and `git`).
 
 ## Tests (evals)
 
-The `skills/terraform-builder/evals/` folder has test cases in the `claude plugin eval` format: S3 bucket, private Postgres on AWS, refactoring without destroying, API with Postgres on Azure, dev/prd with Docker and Cloud Run in production. Each one lists what a good answer must contain.
+The `evals/` folder has test cases in the `claude plugin eval` format: S3 bucket, private Postgres on AWS, refactoring without destroying, API with Postgres on Azure, dev/prd with Docker and Cloud Run in production. Each one lists what a good answer must contain.
+
+```
+claude plugin eval . --runs 1 -j 3 --ablation none --no-publish --scaffold --allow-tools Write Edit Agent
+```
+
+It uses your account and costs a few dollars per round. On Windows it only runs without a shell, as above, because there is no sandbox for it there: the code is graded but not validated. On Linux or macOS, add `Bash` to `--allow-tools`.
 
 ## Safety
 

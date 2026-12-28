@@ -8,7 +8,7 @@ Local usage dashboard for the **Terraform Builder** skill: tokens, cost, threads
 - Through the skill: `/board`.
 - Page menu: **Dashboard**, **Agents** and **Reports**.
 
-For a small request the skill does not open a subagent: it reads the agent file with `cat` or `sed`. The Board shows this as "N read" (and "read only" when it was never called), separate from subagent calls.
+The agent of the provider runs as a subagent in every request. When an agent file was only read with `cat` or `sed`, the Board shows this as "N read" (and "read only" when it was never called), separate from subagent calls.
 
 The Board only counts sessions where the Terraform Builder skill was invoked. Calling an agent outside the skill does not show up in it.
 
@@ -28,7 +28,7 @@ By downloading you accept each vendor's terms: [AWS](https://aws.amazon.com/arch
 
 ## When to use each agent
 
-Ask for it by name, or describe the request and the skill picks 2 to 4 specialists. Each agent spends tokens, so for a small request (up to about 5 resources) the skill reads the file itself, without opening an agent.
+Ask for it by name, or describe the request and the skill picks 2 to 4 specialists. Each agent spends tokens, so for a small request (up to about 5 resources) the skill runs only the agent of the provider, which is always mandatory.
 
 ### Specialists (before writing the code)
 

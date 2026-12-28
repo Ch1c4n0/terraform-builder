@@ -46,6 +46,32 @@ AGENT_REF = re.compile(r'agents[\\/]([\w-]+)\.md')
 AGENT_LABEL = re.compile(r'terraform-builder:([\w-]+)')  # description of the subagent call, when the prompt has no path
 READ_CMD = re.compile(r'\b(cat|sed|head|tail|less|type)\b')
 
+# names the agent files had before the translation to English; older transcripts still use them
+OLD_NAMES = {'banco-de-dados': 'database', 'desenvolvimento': 'development', 'infraestrutura': 'infrastructure', 'pesquisador': 'researcher', 'revisor-seguranca': 'security-reviewer',
+             'revisor-simplicidade': 'simplicity-reviewer', 'revisor-arquitetura': 'architecture-reviewer', 'revisor-ciclo-de-vida': 'lifecycle-reviewer', 'desafiante-de-plano': 'plan-challenger'}
+
+def agent_in(*texts):
+    """Current name of the agent the texts refer to, or None: by file path first, then by the call's label."""
+    m = next((m for rx in (AGENT_REF, AGENT_LABEL) for t in texts for m in [rx.search(t)] if m), None)
+    return m and OLD_NAMES.get(m.group(1), m.group(1))
+
+def typed(r):
+    """The request typed in this row, or '' (tool results, skill bodies, system rows and short replies like "yes, go on")."""
+    if r.get('type') != 'user' or r.get('isMeta'): return ''
+    c = (r.get('message') or {}).get('content')
+    t = c if isinstance(c, str) else '\n'.join(b.get('text', '') for b in c or [] if b.get('type') == 'text')
+    args = re.search(r'<command-args>(.*?)</command-args>', t, re.S)
+    t = args.group(1) if args else re.sub(r'<(system-reminder|ide_\w+|task-notification|command-\w+|local-command-\w+)\b.*?</\1>', '', t, flags=re.S)
+    t = ' '.join(re.sub(r'</?pasted_content[^>]*>', '', t).split())
+    return '' if t.startswith('[Request interrupted') or len(t.split()) < 4 else t  # shortcut: a real request under 4 words joins the previous one
+
+def log_demand(P, session, ts, agent, said):
+    """Groups the agent calls of a project by the request that caused them."""
+    text = said[:400] or '(request not recorded)'
+    d = next((d for d in P['demands'] if d['session'] == session and d['text'] == text), None)
+    if not d: d = {'session': session, 'ts': ts[:16].replace('T', ' '), 'text': text, 'agents': {}}; P['demands'].append(d)
+    d['agents'][agent] = d['agents'].get(agent, 0) + 1
+
 def specialists():
     """Names of the terraform-builder specialist files (agents/*.md), newest install first."""
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'terraform-builder', 'agents')  # plugin layout: skills/board next to skills/terraform-builder
@@ -54,7 +80,7 @@ def specialists():
 
 def collect():
     # Only sessions that used Terraform count, and only from their first Terraform signal onward.
-    projects = defaultdict(lambda: {'daily': defaultdict(lambda: {'tokens': 0, 'cost': 0.0, 'threads': 0}), 'subthreads': 0, 'tokens': 0, 'cost': 0.0, 'sessions': 0, 'phases': {p: {'ok': 0, 'fail': 0} for p in ('init', 'validate', 'plan', 'apply')}, 'reports': [], 'cwds': []})
+    projects = defaultdict(lambda: {'daily': defaultdict(lambda: {'tokens': 0, 'cost': 0.0, 'threads': 0}), 'subthreads': 0, 'tokens': 0, 'cost': 0.0, 'sessions': 0, 'phases': {p: {'ok': 0, 'fail': 0} for p in ('init', 'validate', 'plan', 'apply')}, 'reports': [], 'demands': [], 'cwds': []})
     new_agent = lambda: {'reads': 0, 'calls': 0, 'tokens': 0, 'cost': 0.0, 'running': 0, 'daily': defaultdict(lambda: {'calls': 0, 'tokens': 0, 'cost': 0.0})}
     agents = defaultdict(new_agent)
     for name in specialists(): agents[name]
@@ -76,7 +102,9 @@ def collect():
             if cwd and cwd not in P['cwds']: P['cwds'].append(cwd)
             P['daily'][(rows[start].get('timestamp') or '')[:10]]['threads'] += 1
             pending, conclusion, ts, spawned = {}, '', '', {}
+            said, sid = next((t for t in map(typed, reversed(rows[:start])) if t), ''), os.path.basename(f)[:-6]
             for r in rows[start:]:
+                said = typed(r) or said
                 m = r.get('message') or {}
                 u = m.get('usage')
                 if r.get('type') == 'assistant' and u:
@@ -95,14 +123,16 @@ def collect():
                             if mt: pending[b['id']] = mt.group(1)
                             cmd = (b.get('input') or {}).get('command', '')
                             if 'terraform-builder' in cmd and READ_CMD.search(cmd):  # small request: the skill reads the agent file with cat/sed, without opening a subagent
-                                for name in set(AGENT_REF.findall(cmd)):
-                                    if name in agents: agents[name]['reads'] += 1
+                                for name in {OLD_NAMES.get(n, n) for n in AGENT_REF.findall(cmd)}:
+                                    if name in agents: agents[name]['reads'] += 1; log_demand(P, sid, r.get('timestamp') or '', name, said)
                         elif b.get('name') in ('Agent', 'Task'):
-                            ref = AGENT_REF.search((b.get('input') or {}).get('prompt', '')) or AGENT_LABEL.search((b.get('input') or {}).get('description', ''))
-                            if ref and ref.group(1) in agents: spawned[b['id']] = ref.group(1); agents[ref.group(1)]['calls'] += 1; agents[ref.group(1)]['daily'][(r.get('timestamp') or '')[:10]]['calls'] += 1
+                            i = b.get('input') or {}
+                            name = agent_in(i.get('prompt', ''), i.get('description', ''))
+                            if name in agents: spawned[b['id']] = name; agents[name]['calls'] += 1; agents[name]['daily'][(r.get('timestamp') or '')[:10]]['calls'] += 1; log_demand(P, sid, r.get('timestamp') or '', name, said)
                         elif b.get('name') == 'Read':
-                            ref = AGENT_REF.search(str((b.get('input') or {}).get('file_path', '')))
-                            if ref and 'terraform-builder' in str(b['input']['file_path']) and ref.group(1) in agents: agents[ref.group(1)]['calls'] += 1; agents[ref.group(1)]['daily'][(r.get('timestamp') or '')[:10]]['calls'] += 1
+                            path = str((b.get('input') or {}).get('file_path', ''))
+                            name = AGENT_REF.search(path) and agent_in(path)
+                            if 'terraform-builder' in path and name in agents: agents[name]['calls'] += 1; agents[name]['daily'][(r.get('timestamp') or '')[:10]]['calls'] += 1; log_demand(P, sid, r.get('timestamp') or '', name, said)
                     elif t == 'tool_result' and b.get('tool_use_id') in pending:
                         P['phases'][pending.pop(b['tool_use_id'])]['fail' if b.get('is_error') else 'ok'] += 1
             if conclusion: P['reports'].append({'id': os.path.basename(f)[:-6], 'ts': ts[:16].replace('T', ' '), 'text': conclusion[:20000]})

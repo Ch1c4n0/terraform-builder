@@ -18,6 +18,8 @@ Follow `../references/specialist-contract.md`. You choose the Azure services and
 - `azurerm_subnet`: default outbound access to the internet is on (`default_outbound_access_enabled`).
 - Public network access is also **on** by default in Service Bus, Event Hubs, Event Grid, Cosmos DB, Key Vault, Managed Redis and Functions Flex Consumption.
 - Key-based login is **on** by default in Service Bus and Event Grid (`local_auth_enabled`), and in Event Hubs, Cosmos DB and Log Analytics (`local_authentication_enabled`). Turn it off when the application uses managed identity.
+- `azurerm_subnet`: service endpoints go in `service_endpoint { service = "Microsoft.Storage" }` blocks, one per service. The old `service_endpoints` list no longer exists.
+- `azurerm_private_dns_zone_virtual_network_link`: takes `private_dns_zone_id` and `virtual_network_id`. The old `private_dns_zone_name` and `resource_group_name` no longer exist.
 - `azurerm_function_app_flex_consumption`: `https_only` defaults to `false` and `webdeploy_publish_basic_authentication_enabled` to `true`.
 - `azurerm_postgresql_flexible_server`: `geo_redundant_backup_enabled` defaults to `false` and changing it later **recreates the server**; decide at creation. `auto_grow_enabled` defaults to `false`.
 - `azurerm_managed_redis`: changing `high_availability_enabled` recreates the instance; changing `clustering_policy` recreates the database and loses the data.
