@@ -111,3 +111,27 @@ test('mid-intro without data reports nothing as OK', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /\[ OK \] reading/ })).toBeUndefined()
   await ui.unmount()
 })
+
+test('a session in a folder with .tf files opens the panel; without them it does not', async ($, on) => {
+  let files: string[] = []
+  const opened: string[] = []
+  on('fs.list', (_, e) => ({ value: (e.path.endsWith('dev') ? files : ['dev']).map((name) => ({ name, kind: name === 'dev' ? 'dir' : 'file' })) as never }))
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.toast', () => ({ value: undefined }))
+  on('command.register', () => ({ value: undefined }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
+  on('clock.every', () => ({ value: undefined }) as never)
+  const start = async () => {
+    await $.session.start({ cwd: '/p', source: 'startup' } as never)
+    await new Promise((r) => setTimeout(r, 50))
+  }
+
+  await start()
+  expect(opened.length).toBe(0)
+  files = ['main.tf']
+  await start()
+  expect(opened).toEqual(['tf-panel'])
+})
