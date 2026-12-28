@@ -118,6 +118,17 @@ async function openPanel($: EngineInterface) {
   await update($, minimized, () => !isPlaced)
 }
 
+// A .tf file in the session folder or one level down (the skill keeps one folder per environment).
+async function hasTerraform($: EngineInterface, dir: string) {
+  const list = (path: string) => $.fs.list(path).catch(() => [])
+  const isTf = (e: { name: string }) => e.name.endsWith('.tf')
+  const root = await list(dir)
+  if (root.some(isTf)) return true
+  for (const sub of root.filter((e) => e.kind === 'dir' && !e.name.startsWith('.') && e.name !== 'node_modules'))
+    if ((await list(`${dir}/${sub.name}`)).some(isTf)) return true
+  return false
+}
+
 export const register: Register = (on) => {
   // The current project, named as board.py names it: the folder of the session.
   let project = ''
@@ -131,6 +142,12 @@ export const register: Register = (on) => {
       const isRunning = Object.values((await read($, data))?.agents ?? {}).some((a) => a.running)
       if (isShown || isRunning || (await read($, minimized))) await refresh($).catch(() => {})
     })
+    // Not awaited, so the session does not wait for it. A panel the person closed stays closed.
+    if (!(await read($, minimized))) {
+      void hasTerraform($, e.cwd)
+        .then((found) => (found ? openPanel($) : undefined))
+        .catch(() => {})
+    }
     return next(e)
   })
 

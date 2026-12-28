@@ -106,7 +106,7 @@ claude plugin update board-buttons@terraform-builder
 - **Diagrama de recursos por projeto:** em **Reports**, no board, com os ícones oficiais de AWS, Azure e Google Cloud (rode `board.py --icons` uma vez).
 - **Borda roxa na faixa minimizada:** brilha enquanto a skill está em uso.
 - **Instalação só no projeto:** `npx github:Ch1c4n0/terraform-builder`.
-- **Painel do Terraform Builder:** abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Abra com **◫ Panel** ou `/tf-panel`.
+- **Painel do Terraform Builder:** abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Ele abre sozinho em pasta com arquivos `.tf`; em qualquer lugar, abra com **◫ Panel** ou `/tf-panel`.
 - **Visual neon e animação de entrada:** o painel digita o título em cores sempre que é aberto.
 - **Abre sozinho** quando a skill ou um dos especialistas é usado. Fechado, fica uma linha acima do prompt para reabrir.
 - **PowerShell protegido:** as travas de comando perigoso e de commit agora verificam PowerShell além de Bash.
@@ -328,7 +328,7 @@ Os botões **Terraform Builder**, **▣ Board** e **▸ Details** aparecem acima
 
 Depois rode `/reload-plugins` (ou reinicie) e abra um chat novo. **▣ Board** abre o painel no navegador e **▸ Details** mostra os agentes (o que está rodando fica colorido e com "trabalhando"). Um seletor `off / lite / full / ultra` ao lado deles é de outro plugin (ponytail), não deste mod.
 
-**◫ Panel** (ou `/tf-panel`) abre o painel do Terraform Builder dentro do Claude, com as abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Ele abre sozinho quando a skill terraform-builder é usada; ao fechar, fica uma linha **▴ Terraform Builder panel** acima do prompt para reabrir.
+**◫ Panel** (ou `/tf-panel`) abre o painel do Terraform Builder dentro do Claude, com as abas Overview, Agents, Terraform (ok/falha de init, validate, plan e apply) e Costs. Ele abre sozinho quando um chat começa em uma pasta com arquivos `.tf` (ou um nível abaixo) e quando a skill terraform-builder é usada; ao fechar, fica uma linha **▴ Terraform Builder panel** acima do prompt para reabrir.
 
 **Borda roxa.** A faixa e o painel têm uma borda roxa: brilhante enquanto a skill terraform-builder trabalha na resposta atual ou um agente dela está rodando (atualizado a cada 15 s).
 

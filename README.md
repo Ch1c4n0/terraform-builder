@@ -106,7 +106,7 @@ claude plugin update board-buttons@terraform-builder
 - **Resource diagram per project:** in **Reports**, on the board, with the official AWS, Azure and Google Cloud icons (run `board.py --icons` once).
 - **Purple frame on the collapsed band:** it brightens while the skill is in use.
 - **Project-only install:** `npx github:Ch1c4n0/terraform-builder`.
-- **Terraform Builder panel:** tabs for Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs. Open it with **◫ Panel** or `/tf-panel`.
+- **Terraform Builder panel:** tabs for Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs. It opens by itself in a folder with `.tf` files; open it anywhere with **◫ Panel** or `/tf-panel`.
 - **Neon look and entry animation:** the panel types its title in color every time it is opened.
 - **Opens by itself** when the skill or one of its specialists is used. Closed, it stays as a row above the prompt that opens it again.
 - **PowerShell is protected:** the dangerous command and commit guards now check PowerShell as well as Bash.
@@ -328,7 +328,7 @@ The buttons **Terraform Builder**, **▣ Board** and **▸ Details** appear abov
 
 Then run `/reload-plugins` (or restart) and open a new chat. **▣ Board** opens the dashboard in the browser and **▸ Details** shows the agents (the one running is colored and marked "working"). An `off / lite / full / ultra` selector next to them belongs to another plugin (ponytail), not to this mod.
 
-**◫ Panel** (or `/tf-panel`) opens the Terraform Builder pane inside Claude, with the Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs tabs. It opens by itself when the terraform-builder skill is used; closing it leaves a **▴ Terraform Builder panel** row above the prompt that opens it again.
+**◫ Panel** (or `/tf-panel`) opens the Terraform Builder pane inside Claude, with the Overview, Agents, Terraform (ok/fail of init, validate, plan and apply) and Costs tabs. It opens by itself when a chat starts in a folder with `.tf` files (or one level down) and when the terraform-builder skill is used; closing it leaves a **▴ Terraform Builder panel** row above the prompt that opens it again.
 
 **Purple frame.** The band and the panel have a purple frame: bright while the terraform-builder skill is working in the current turn or one of its agents is running (refreshed every 15 s).
 
