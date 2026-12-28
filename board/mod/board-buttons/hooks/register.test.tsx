@@ -124,6 +124,10 @@ test('a session in a folder with .tf files opens the panel; without them it does
   on('command.register', () => ({ value: undefined }) as never)
   on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
   on('clock.every', () => ({ value: undefined }) as never)
+  let surfaces: string[] = []
+  on('session.surfaces', () => ({ value: surfaces as never }))
+  on('session.attach', (_, e) => ({ clientId: 'c' }) as never)
+  on('ui.panes', () => ({ value: [] }))
   const start = async () => {
     await $.session.start({ cwd: '/p', source: 'startup' } as never)
     await new Promise((r) => setTimeout(r, 50))
@@ -133,6 +137,11 @@ test('a session in a folder with .tf files opens the panel; without them it does
   expect(opened.length).toBe(0)
   files = ['main.tf']
   await start()
+  // No view connected yet: nothing is opened until one attaches.
+  expect(opened.length).toBe(0)
+  surfaces = ['vscode']
+  await $.session.attach({ surface: 'vscode' } as never)
+  await new Promise((r) => setTimeout(r, 50))
   expect(opened).toEqual(['tf-panel'])
 })
 
@@ -150,5 +159,22 @@ test('the credit line is under the header', async ($) => {
   await ui.unmount()
   ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
   expect(JSON.stringify(await ui.drawn())).toContain(name)
+  await ui.unmount()
+})
+
+test('the installed plugin board script wins over a copy left in the home folder', async ($, on) => {
+  const ran: string[] = []
+  on('env.get', () => ({ value: '/h' }) as never)
+  on('fs.read', () => ({ value: JSON.stringify({ plugins: { 'terraform-builder@terraform-builder': [{ installPath: '/new' }] } }) }) as never)
+  on('fs.exists', () => ({ value: true }) as never)
+  on('process.run', (_, e) => {
+    ran.push(JSON.stringify(e))
+    return { value: { exitCode: 0, stdout: JSON.stringify(SUMMARY), stderr: '' } } as never
+  })
+  on('ui.toast', () => ({ value: undefined }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  await ui.press({ key: 'reload' })
+  await new Promise((r) => setTimeout(r, 50))
+  expect(ran.join(' ')).toContain('/new/skills/board/scripts/board.py')
   await ui.unmount()
 })
