@@ -12,16 +12,24 @@ const active = atom({ plugin: 'board-buttons', key: 'active' } as const, false)
 
 const PANE = 'tf-panel'
 const ACCENT = '#b366ff'
-const DIM = '#4b2a75'
 const GLOW = '#d68cff'
 const PINK = '#ff2d78'
 const CYAN = '#00e5ff'
 const YELLOW = '#ffb000'
 const GREEN = '#39ff14'
-const TITLE = 'TERRAFORM BUILDER'
+const WORDS = ['TERRAFORM', 'BUILDER']
+const LETTERS = WORDS.join('').length
+// Two-row block letters, only the ones the title uses.
+const FONT: Record<string, [string, string]> = {
+  A: ['▄▀█', '█▀█'], B: ['█▄▄', '█▄█'], D: ['█▀▄', '█▄▀'], E: ['█▀▀', '██▄'], F: ['█▀▀', '█▀ '], I: ['█', '█'],
+  L: ['█  ', '█▄▄'], M: ['█▀▄▀█', '█ ▀ █'], O: ['█▀█', '█▄█'], R: ['█▀█', '█▀▄'], T: ['▀█▀', ' █ '], U: ['█ █', '█▄█'],
+}
+// The widest word (37 cells) plus the frame and its padding.
+const BIG_COLUMNS = 42
 const NEON = [PINK, '#ff5ec4', ACCENT, '#7c83ff', CYAN]
-// The entry animation: one frame per letter, then a few more for the bar. At rest the atom holds the last one.
-const END = TITLE.length + 6
+// The entry animation: a letter per frame, then the loading bar and the boot log. At rest the atom holds the last one.
+const END = 56
+const FRAME_MS = 60
 const frame = atom({ plugin: 'board-buttons', key: 'frame' } as const, END)
 const TABS: [Tab, string][] = [['overview', 'Overview'], ['agents', 'Agents'], ['terraform', 'Terraform'], ['costs', 'Costs']]
 const PHASES = ['init', 'validate', 'plan', 'apply'] as const
@@ -88,7 +96,7 @@ async function intro($: EngineInterface) {
   try {
     for (let i = 0; i <= END && mine === run; i++) {
       await update($, frame, () => i)
-      await $.clock.sleep(50)
+      await $.clock.sleep(FRAME_MS)
     }
   } finally {
     if (mine === run) await update($, frame, () => END)
@@ -96,11 +104,18 @@ async function intro($: EngineInterface) {
 }
 
 async function openPanel($: EngineInterface) {
-  void intro($).catch(() => {})
-  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Terraform Builder' })
+  run++ // stop an intro still playing
+  await update($, frame, () => 0)
+  void refresh($).catch(() => $.ui.toast('board: could not read the data'))
+  const { isPlaced } = await $.ui.open({ id: PANE, title: 'Terraform Builder' }).catch(async (err) => {
+    await update($, frame, () => END)
+    throw err
+  })
+  // Played only once the pane is on screen, so none of it runs unseen.
+  if (isPlaced) void intro($).catch(() => {})
+  else await update($, frame, () => END)
   // Not drawn (a narrow window, when nobody asked): leave the minimized row, which opens it by a press.
   await update($, minimized, () => !isPlaced)
-  void refresh($).catch(() => $.ui.toast('board: could not read the data'))
 }
 
 export const register: Register = (on) => {
@@ -109,6 +124,7 @@ export const register: Register = (on) => {
 
   on('session.start', async ($, e, next) => {
     project = e.cwd.split(/[\\/]/).filter(Boolean).pop() ?? ''
+    await update($, frame, () => END) // a reload may have cut an intro, or 0.5.0 rested lower
     await $.command.register({ name: 'tf-panel', description: 'Show the Terraform Builder panel' })
     $.clock.every(15000, async () => {
       const isShown = (await $.ui.panes()).some((p) => p.id === PANE && p.isPlaced)
@@ -158,9 +174,25 @@ export const register: Register = (on) => {
     const total = (k: 'tokens' | 'cost') => projects.reduce((s, [, p]) => s + p[k], 0)
     const here = summary?.projects[project]
     const working = agents.filter(([, a]) => a.running)
+    const isInUse = working.length > 0 || (await read($, active))
+    const top = agents.filter(([, a]) => a.calls && !a.running).sort((a, b) => b[1].cost - a[1].cost).slice(0, 5)
+    const colorOf = (name: string) => COLORS[agents.findIndex(([n]) => n === name) % COLORS.length]
+
+    const phases = (p: Summary['projects'][string] | undefined) => (
+      <Box flexDirection="row" flexWrap="wrap" gap={2}>
+        {PHASES.map((ph) => {
+          const { ok, fail } = p?.phases[ph] ?? { ok: 0, fail: 0 }
+          return (
+            <Text bold color={fail ? PINK : ok ? GREEN : CYAN}>
+              {ph.toUpperCase()} {ok || fail ? `✔${ok} ✘${fail}` : '—'}
+            </Text>
+          )
+        })}
+      </Box>
+    )
 
     const body = () => {
-      if (!summary) return <Text dimColor>loading…</Text>
+      if (!summary) return <Text color={CYAN}>loading… (↻ Refresh if it stays)</Text>
       if (current === 'agents')
         return (
           <Box flexDirection="column">
@@ -177,16 +209,7 @@ export const register: Register = (on) => {
             {projects.map(([name, p]) => (
               <Box flexDirection="column">
                 <Text bold color={CYAN}>{name}</Text>
-                <Box flexDirection="row" gap={2}>
-                  {PHASES.map((ph) => {
-                    const { ok, fail } = p.phases[ph]
-                    return (
-                      <Text color={fail ? '#f87171' : ok ? '#34d399' : undefined} dimColor={!ok && !fail}>
-                        {ph} {ok || fail ? `✔${ok} ✘${fail}` : '—'}
-                      </Text>
-                    )
-                  })}
-                </Box>
+                {phases(p)}
               </Box>
             ))}
           </Box>
@@ -202,48 +225,95 @@ export const register: Register = (on) => {
         )
       return (
         <Box flexDirection="column">
-          <Text bold color={YELLOW}>Project: {project || 'unknown'}</Text>
-          <Text>{here ? `${fmt(here.tokens)} tokens · $${here.cost.toFixed(2)} · ${here.sessions} sessions` : 'No Terraform Builder usage in this project yet.'}</Text>
-          <Text bold color={CYAN}>All projects</Text>
-          <Text>{projects.length} projects · {fmt(total('tokens'))} tokens · ${total('cost').toFixed(2)}</Text>
-          <Text bold color={GREEN}>Working now: {working.length}</Text>
-          {working.map(([name]) => <Text color="#34d399">● {name}</Text>)}
+          <Text bold color={YELLOW}>▌PROJECT {project || 'unknown'}</Text>
+          {here ? (
+            <Text bold>
+              <Text color={GREEN}>${here.cost.toFixed(2)}</Text>
+              <Text color={CYAN}> · {fmt(here.tokens)} tokens</Text>
+              <Text color={PINK}> · {here.sessions} sessions</Text>
+            </Text>
+          ) : (
+            <Text color={CYAN}>No Terraform Builder usage in this project yet.</Text>
+          )}
+          <Text bold color={YELLOW}>▌TERRAFORM CHECKS</Text>
+          {phases(here)}
+          <Text bold color={YELLOW}>▌AGENTS · {working.length} working now</Text>
+          {working.map(([name]) => <Text bold color={GREEN}>● {name} · working</Text>)}
+          {top.map(([name, a]) => (
+            <Text color={colorOf(name)}>○ {name}  {a.calls}× · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
+          ))}
+          <Text bold color={YELLOW}>▌ALL PROJECTS</Text>
+          <Text bold color={CYAN}>{projects.length} projects · {fmt(total('tokens'))} tokens · ${total('cost').toFixed(2)}</Text>
         </Box>
       )
     }
 
-    const bar = '▓▓▒▒░░'.padStart(Math.max(0, at - TITLE.length) * 6, '█')
+    const isBig = e.props.bodyColumns >= BIG_COLUMNS
+    const isIntro = at < END
+    // The colors run along the letters while the intro plays.
+    const hue = (i: number) => NEON[(i + (isIntro ? at : 0)) % NEON.length]
+    const title = isBig ? (
+      <Box flexDirection="column">
+        {WORDS.map((word, w) => {
+          const before = WORDS.slice(0, w).join('').length
+          return (
+            <Box flexDirection="column">
+              {[0, 1].map((row) => (
+                <Text bold>
+                  {[...word].map((c, i) => (
+                    <Text color={hue(before + i)}>{before + i < at ? FONT[c]![row] : ' '.repeat(FONT[c]![row]!.length)} </Text>
+                  ))}
+                </Text>
+              ))}
+            </Box>
+          )
+        })}
+      </Box>
+    ) : (
+      <Text bold>
+        {[...WORDS.join(' ').slice(0, at)].map((c, i) => <Text color={hue(i)}>{c}</Text>)}
+      </Text>
+    )
+
+    // After the letters: the bar fills, and the boot log reports one real reading at a time.
+    const done = Math.max(0, Math.min(1, (at - LETTERS) / (END - LETTERS)))
+    const width = Math.max(8, Math.min(24, e.props.bodyColumns - 23))
+    const shown = summary ? done : Math.min(done, 0.9) // never 100% before the data is in
+    const cells = Math.round(shown * width)
+    const boot = [
+      `project ${project || 'unknown'}`,
+      summary ? `${agents.length} agents · ${working.length} working` : 'reading agents…',
+      summary ? PHASES.map((ph) => `${ph} ✔${here?.phases[ph].ok ?? 0} ✘${here?.phases[ph].fail ?? 0}`).join('  ') : 'reading checks…',
+      summary ? `spend $${total('cost').toFixed(2)} · ${fmt(total('tokens'))} tokens` : 'reading spend…',
+    ].slice(0, Math.max(0, Math.ceil((at - LETTERS) / 8)))
 
     return (
-      <Box flexDirection="column" gap={1}>
-        <Box flexDirection="column">
-          <Text bold>
-            {[...TITLE.slice(0, at)].map((c, i) => (
-              <Text color={NEON[(i + (at < END ? at : 0)) % NEON.length]}>{c}</Text>
+      <Box key="frame" flexDirection="column" gap={1} paddingX={1} borderStyle="double" borderColor={isIntro ? (at % 4 < 2 ? GLOW : ACCENT) : isInUse ? GLOW : ACCENT}>
+        <Box mono flexDirection="column">
+          {title}
+          {!isIntro && <Text bold color={GREEN}>&gt;&gt; {TABS.find(([id]) => id === current)?.[1].toUpperCase()} :: agents · checks · spend</Text>}
+        </Box>
+        {isIntro ? (
+          <Box mono flexDirection="column">
+            <Text bold color={CYAN}>LOADING [{'▓'.repeat(cells)}{'░'.repeat(width - cells)}] {Math.round(shown * 100)}%</Text>
+            {boot.map((line) => (
+              <Text><Text bold color={line.endsWith('…') ? YELLOW : GREEN}>{line.endsWith('…') ? '[ .. ] ' : '[ OK ] '}</Text><Text color={CYAN}>{line}</Text></Text>
             ))}
-            {at < TITLE.length && <Text color={GREEN}>▌</Text>}
-          </Text>
-          {at < END && at > TITLE.length && <Text color={CYAN}>{bar}</Text>}
-          {at >= END && (
-            <Text>
-              <Text bold color={GREEN}>&gt;&gt; </Text>
-              <Text bold color={PINK}>{TABS.find(([id]) => id === current)?.[1].toUpperCase()}</Text>
-              <Text color={CYAN}> :: terraform agents, checks and spend</Text>
-            </Text>
-          )}
-        </Box>
-        <Box flexDirection="row" flexWrap="wrap" gap={1} borderStyle="round" borderColor={CYAN} paddingX={1}>
-          {TABS.map(([id, label]) => (
-            <Button key={id} plain onPress={() => void update($, tab, () => id)}>
-              <Text bold color={current === id ? '#000000' : CYAN} backgroundColor={current === id ? YELLOW : undefined}>{current === id ? `[${label}]` : label}</Text>
-            </Button>
-          ))}
-          <Button key="reload" plain onPress={() => void refresh($).catch(() => $.ui.toast('board: could not read the data'))}><Text color={YELLOW}>↻ Refresh</Text></Button>
-          <Button key="page" plain onPress={() => void openPage($).catch(() => $.ui.toast('board: could not open the dashboard'))}><Text color={GREEN}>▣ Board</Text></Button>
-        </Box>
-        {at >= END && (
-          <Box flexDirection="column" borderStyle="round" borderColor={PINK} paddingX={1}>
-            {body()}
+          </Box>
+        ) : (
+          <Box flexDirection="column" gap={1}>
+            <Box flexDirection="row" flexWrap="wrap" gap={1} borderStyle="round" borderColor={CYAN} paddingX={1}>
+              {TABS.map(([id, label]) => (
+                <Button key={id} plain onPress={() => void update($, tab, () => id)}>
+                  <Text bold color={current === id ? '#000000' : CYAN} backgroundColor={current === id ? YELLOW : undefined}>{current === id ? `[${label}]` : label}</Text>
+                </Button>
+              ))}
+              <Button key="reload" plain onPress={() => void refresh($).catch(() => $.ui.toast('board: could not read the data'))}><Text color={YELLOW}>↻ Refresh</Text></Button>
+              <Button key="page" plain onPress={() => void openPage($).catch(() => $.ui.toast('board: could not open the dashboard'))}><Text color={GREEN}>▣ Board</Text></Button>
+            </Box>
+            <Box flexDirection="column" borderStyle="round" borderColor={PINK} paddingX={1}>
+              {body()}
+            </Box>
           </Box>
         )}
       </Box>
@@ -270,15 +340,15 @@ export const register: Register = (on) => {
 
     return (
       <Box flexDirection="column">
-        {/* Collapsed, the band has a purple frame: dim at rest, bright while in use. */}
-        <Box key="frame" flexDirection="column" paddingX={isOpen ? 0 : 1} borderStyle={isOpen ? undefined : 'round'} borderColor={isOpen ? undefined : isInUse ? GLOW : DIM}>
+        {/* The band has a purple frame, brighter and heavier while in use. */}
+        <Box key="frame" flexDirection="column" paddingX={1} borderStyle={isInUse ? 'bold' : 'round'} borderColor={isInUse ? GLOW : ACCENT}>
           {isMinimized && (
             <Button key="restore" plain onPress={() => void openPanel($)}>
               <Text color={ACCENT}>▴ Terraform Builder panel{summary ? ` · ${working} working · $${spent.toFixed(2)}` : ''} · open</Text>
             </Button>
           )}
           <Box flexDirection="row" gap={2}>
-            <Text bold color="#7B42BC">Terraform Builder</Text>
+            <Text bold color={GLOW}>◆ TERRAFORM BUILDER</Text>
             <Button key="board" plain onPress={board}><Text color="#34d399">▣ Board</Text></Button>
             <Button key="details" plain onPress={details}><Text color="#fb923c">{isOpen ? '▾' : '▸'} Details</Text></Button>
             <Button key="panel" plain onPress={() => void openPanel($)}><Text color={ACCENT}>◫ Panel</Text></Button>
