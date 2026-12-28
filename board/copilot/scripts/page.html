@@ -29,9 +29,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;text-align:right
 .doc h3,.doc h4,.doc h5,.doc h6{margin:18px 0 6px}.doc h3{font-size:18px;color:#c9b3ee}.doc h4{font-size:15px;color:#c9b3ee}.doc ul,.doc ol{padding-left:22px}.doc li{margin:3px 0}.doc code{background:#1c1c21;padding:1px 6px;border-radius:5px;font:12.5px ui-monospace,monospace}
 .doc pre.code{background:#16161a;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font:12.5px/1.5 ui-monospace,monospace}.doc blockquote{margin:10px 0;padding:4px 14px;border-left:3px solid var(--a);color:var(--dim)}.doc hr{border:0;border-top:1px solid var(--line)}.doc a{color:#9db4ff}
 .doc table{margin:10px 0}.doc th,.doc td{font:13px system-ui;text-align:left;padding:7px 10px;border:1px solid var(--line)}.doc th{background:#17171b;color:var(--fg)}
+.tgl{flex:none;font-size:16px;font-weight:600;padding:8px 14px;border:1px solid var(--a);border-radius:8px;white-space:nowrap}.hd:hover .tgl{background:#1d1630}
 </style>
 <aside>
- <div class=brand><svg viewBox="0 0 64 72" width=30 height=34 aria-label=Terraform><path fill="#7B42BC" d="M22 0v21l18 10.5V10.5z"/><path fill="#7B42BC" d="M42 12v21l18-10.5V1.5z"/><path fill="#7B42BC" d="M2 10.5v21L20 42V21z"/><path fill="#7B42BC" d="M22 37v21l18 10.5V47.5z"/></svg><div><b>Terraform Builder</b><small>board</small></div></div>
+ <div class=brand><svg viewBox="11 5 103 118" width=30 height=34 aria-label=Terraform fill="#7B42BC"><path d="M11.2 5.5L42.9 23.9V60.8L11.2 42.4z"/><path d="M46.3 26.1L77.9 44.5V81.3L46.3 62.9z"/><path d="M81.4 44.5L113 26.1V62.9L81.4 81.3z"/><path d="M46.3 67L77.9 85.4V122.2L46.3 103.8z"/></svg><div><b>Terraform Builder</b><small>board</small></div></div>
  <button data-v=dashboard onclick="go('dashboard')">▦ Dashboard</button>
  <button data-v=agentes onclick="go('agentes')">◉ Agents</button>
  <button data-v=reports onclick="go('reports')">▤ Reports</button>
@@ -110,7 +111,7 @@ function dashboard(P,A){
 
 function agentes(P,A){
  const V=A.filter(a=>!hid.A.has(a.name)),sum=k=>V.reduce((s,a)=>s+a[k],0),run=A.filter(a=>a.running).length;
- return `<h2 class=t>Agentes</h2><div class=sub>Telemetry for the ${A.length} agents in the agents/ folder · each agent has a color · updated ${D.at}</div>
+ return `<h2 class=t>Agents</h2><div class=sub>Telemetry for the ${A.length} agents in the agents/ folder · each agent has a color · updated ${D.at}</div>
  <div class=grid><div class=card><h3>Calls</h3><div class=big>${sum('calls')}</div></div><div class=card><h3>Agent tokens</h3><div class=big>${f(sum('tokens'))}</div></div><div class=card><h3>Agent cost</h3><div class=big>${fmc(sum('cost'))}</div></div><div class=card><h3>Working now</h3><div class=big style="color:${run?'var(--o)':'inherit'}">${run}</div></div></div>
  <div class=card><div class=top><h3>Telemetry per day</h3><div>${seg('am',[['calls','Calls'],['tokens','Tokens'],['cost','Cost']])}${seg('ar',[[7,'7d'],[30,'30d'],[0,'All']])}</div></div>${area(A,st.am,st.ar,hid.A)}${chips('A',A)}</div>
  <div class=card><h3>Total per agent (click to hide/show)</h3>${bars('A',A,st.am=='calls'?'calls':st.am)}</div>
@@ -120,7 +121,7 @@ function title(t){const l=t.split('\n').find(x=>x.trim())||'Report';return l.rep
 function preview(t){return esc(t.replace(/[#*`>|-]/g,'').replace(/\s+/g,' ').trim().slice(0,160))}
 function reports(P){
  return `<h2 class=t>Reports</h2><div class=sub>Final conclusion of each session. Click the project, then the report.</div>`+
- (P.map(p=>{const o=openP.has(p.name);return `<div class="card pc" style="--c:${p.color}"><div class=hd data-n="${esc(p.name)}" onclick="flip(openP,this.dataset.n)"><div><b>${esc(p.name)}</b><div class=rep>${p.reports.length} report${p.reports.length==1?'':'s'} · ${f(p.tokens)} tokens · ${fmc(p.cost)}</div></div><span>${o?'▾':'▸'}</span></div>`+
+ (P.map(p=>{const o=openP.has(p.name);return `<div class="card pc" style="--c:${p.color}"><div class=hd data-n="${esc(p.name)}" onclick="flip(openP,this.dataset.n)"><div><b>${esc(p.name)}</b><div class=rep>${p.reports.length} report${p.reports.length==1?'':'s'} · ${f(p.tokens)} tokens · ${fmc(p.cost)}</div></div><span class=tgl>${o?'▾ Hide reports':'▸ Show reports'}</span></div>`+
   (o?`<div class=rg>${p.reports.slice().reverse().map(r=>`<div class="rc ${openR.has(r.id)?'on':''}" data-n="${esc(r.id)}" onclick="event.stopPropagation();flip(openR,this.dataset.n)"><div class=rep>${esc(r.ts)}</div><b>${esc(title(r.text))}</b><p>${preview(r.text)}</p></div>`).join('')||'<div class=rep>no report</div>'}</div>`+
    p.reports.filter(r=>openR.has(r.id)).map(r=>`<div class=doc onclick="event.stopPropagation()"><div class=rep style="margin-top:12px">${esc(r.ts)}</div>${md(r.text)}</div>`).join(''):'')+`</div>`}).join('')||'<div class=rep>no session with Terraform found</div>')}
 
