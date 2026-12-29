@@ -23,12 +23,23 @@ test('each tab shows its data', async ($, on) => {
   on('state.get', (_, e, next) => (e.key === 'data' ? { value: { value: { shape: 'summary-2', value: SUMMARY }, version: 1 } } : next(e)))
   for (const surface of ['terminal', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    for (const [id, text] of [['agents', /aws · working/], ['terraform', /VALIDATE ✔3 ✘1/], ['costs', /total/], ['overview', /1 working now/]] as const) {
+    for (const [id, text] of [['agents', /aws · 1 working/], ['terraform', /VALIDATE ✔3 ✘1/], ['costs', /total/], ['overview', /1 working now/]] as const) {
       await ui.press({ key: id })
       expect(await ui.find({ type: 'Text', text })).toBeDefined()
     }
     await ui.unmount()
   }
+})
+
+test('two runs of one agent count as two', async ($, on) => {
+  const two = { ...SUMMARY, agents: { azure: { calls: 5, tokens: 1, cost: 0, running: 2 } } }
+  on('state.get', (_, e, next) => (e.key === 'data' ? { value: { value: { shape: 'summary-2', value: two }, version: 1 } } : next(e)))
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  for (const [id, text] of [['overview', /2 working now · 5 calls/], ['overview', /azure · 2 working · 5 calls/], ['agents', /azure · 2 working/]] as const) {
+    await ui.press({ key: id })
+    expect(await ui.find({ type: 'Text', text })).toBeDefined()
+  }
+  await ui.unmount()
 })
 
 test('the skill opens the panel; where it cannot be drawn, the minimized row stays', async ($, on) => {

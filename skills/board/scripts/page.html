@@ -122,15 +122,15 @@ function dashboard(P,A){
  <div class=grid style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"><div class=card><h3>Terraform tokens per project</h3>${bars('P',P,'tokens')}</div><div class=card><h3>Terraform cost per project</h3>${bars('P',P,'cost')}</div></div>
  <div class=card><h3>Threads per project</h3><table><tr><th>Project</th><th>Threads</th><th>Subagents</th><th>Tokens</th><th>Cost</th></tr>${V.map(p=>`<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.color};margin-right:8px"></i>${esc(p.name)}</td><td>${p.sessions}</td><td>${p.subthreads}</td><td>${f(p.tokens)}</td><td>${fmc(p.cost)}</td></tr>`).join('')}</table></div>
  ${agentsByProject(V,A)}
- <div class=card><h3>The ${A.length} agents (calls)</h3><div class=chips>${A.map(a=>`<span class=chip style="${a.running?'border-color:'+a.color+';animation:p 1.2s infinite;--c:'+a.color:''}"><i style="background:${a.color}"></i>${esc(a.name)} · ${a.calls}×${a.running?' · working':''}</span>`).join('')}</div></div>`}
+ <div class=card><h3>The ${A.length} agents · ${A.reduce((s,a)=>s+a.running,0)} working now · ${A.reduce((s,a)=>s+a.calls,0)} calls</h3><div class=chips>${A.map(a=>`<span class=chip style="${a.running?'border-color:'+a.color+';animation:p 1.2s infinite;--c:'+a.color:''}"><i style="background:${a.color}"></i>${esc(a.name)} · ${a.calls}×${a.running?' · '+a.running+' working':''}</span>`).join('')}</div></div>`}
 
 function agentes(P,A){
- const V=A.filter(a=>!hid.A.has(a.name)),sum=k=>V.reduce((s,a)=>s+a[k],0),run=A.filter(a=>a.running).length;
+ const V=A.filter(a=>!hid.A.has(a.name)),sum=k=>V.reduce((s,a)=>s+a[k],0),run=A.reduce((s,a)=>s+a.running,0);
  return `<h2 class=t>Agents</h2><div class=sub>Telemetry for the ${A.length} agents in the agents/ folder · each agent has a color · updated ${D.at}</div>
  <div class=grid><div class=card><h3>Calls</h3><div class=big>${sum('calls')}</div></div><div class=card><h3>Agent tokens</h3><div class=big>${f(sum('tokens'))}</div></div><div class=card><h3>Agent cost</h3><div class=big>${fmc(sum('cost'))}</div></div><div class=card><h3>Working now</h3><div class=big style="color:${run?'var(--o)':'inherit'}">${run}</div></div></div>
  <div class=card><div class=top><h3>Telemetry per day</h3><div>${seg('am',[['calls','Calls'],['tokens','Tokens'],['cost','Cost']])}${seg('ar',[[7,'7d'],[30,'30d'],[0,'All']])}</div></div>${area(A,st.am,st.ar,hid.A)}${chips('A',A)}</div>
  <div class=card><h3>Total per agent (click to hide/show)</h3>${bars('A',A,st.am=='calls'?'calls':st.am)}</div>
- <div class=card><h3>Details</h3>${A.map(a=>`<div class="ag ${a.running?'run':''} ${hid.A.has(a.name)?'off':''}" style="--c:${a.color}" data-n="${esc(a.name)}" onclick="tog('A',this.dataset.n)"><div><b>${esc(a.name)}</b><span class=tag>${a.running?'working':a.calls?'idle':a.reads?'read only':'never called'}</span></div><div class=n style="min-width:260px">${a.calls}×${a.reads?` · ${a.reads} read`:''} · ${f(a.tokens)} tok · ${fmc(a.cost)}</div></div>`).join('')}</div>`}
+ <div class=card><h3>Details</h3>${A.map(a=>`<div class="ag ${a.running?'run':''} ${hid.A.has(a.name)?'off':''}" style="--c:${a.color}" data-n="${esc(a.name)}" onclick="tog('A',this.dataset.n)"><div><b>${esc(a.name)}</b><span class=tag>${a.running?a.running+' working':a.calls?'idle':a.reads?'read only':'never called'}</span></div><div class=n style="min-width:260px">${a.calls}×${a.reads?` · ${a.reads} read`:''} · ${f(a.tokens)} tok · ${fmc(a.cost)}</div></div>`).join('')}</div>`}
 
 function title(t){const l=t.split('\n').find(x=>x.trim())||'Report';return l.replace(/^[#>*\s-]+/,'').replace(/[*`]/g,'').slice(0,90)}
 function preview(t){return esc(t.replace(/[#*`>|-]/g,'').replace(/\s+/g,' ').trim().slice(0,160))}
