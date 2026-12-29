@@ -59,7 +59,36 @@ assert files('Write', 'a/terraform.tfstate') == 'deny'
 assert files('Edit', 'a/.terraform/modules/x.tf') == 'deny'
 assert files('Edit', 'a/.terraform.lock.hcl') == 'deny'
 assert files('Edit', 'a/main.tf') == ''
-assert files('Read', 'a/prd.tfvars') == 'ask'
+for p in ('a/prd.tfvars', 'a/.env', 'a\\terraform.tfstate', 'a/.terraform/terraform.tfstate'):
+    assert files('Read', p) == 'deny', p
+assert files('Read', 'a/prd.tfvars.example') == files('Read', 'a/.terraform/modules/x/main.tf') == ''
+for bad in ('cat prd.tfvars', 'grep pass .env', 'git diff prd.tfvars', 'ls && head -5 a/terraform.tfstate', 'terraform output db_password',
+            'terraform output -json', 'terraform show -json', 'terraform state pull'):
+    assert bash(bad) == 'deny', bad
+assert ps('Get-Content -Path .\\prd.tfvars') == 'deny'
+for ok in ('terraform output 2>&1', 'terraform output 2>/dev/null', 'cat prd.tfvars.example', 'echo prd.tfvars', 'ls .env', 'terraform output', 'terraform show', 'terraform state list'):
+    assert bash(ok) == '', ok
+with tempfile.TemporaryDirectory() as t:
+    Path(t, 'main.tf').write_text('# a\n\n\npassword = "S3nh4Forte!"\n')
+    Path(t, 'p.tfvars').write_text('db_password = "S3nh4Forte!"\nkey = <<EOT\nQUJDRA=\nEOT\n')
+    def look(tool, **i): return call('guard-files', tool_name=tool, tool_input=i, cwd=t)
+    d, r = look('Read', file_path=str(Path(t, 'main.tf')))
+    assert d == 'deny' and 'line 4' in r.stdout and 'S3nh4Forte' not in r.stdout and 'rotated' in r.stdout
+    assert look('Read', file_path=str(Path(t, 'main.tf')), offset=1, limit=3)[0] == ''
+    assert bash('cat main.tf', t) == 'deny'
+    assert look('Grep', pattern='password', output_mode='content')[0] == 'deny'
+    for g in ('*.tf', '!*.md', '*.tf,*.tfvars'):
+        assert look('Grep', pattern='password', output_mode='content', glob=g)[0] == 'deny', g
+    assert look('Grep', pattern=r'\p{L}+', output_mode='content')[0] == 'deny'
+    assert look('Grep', pattern='# a', output_mode='content', glob='*.tf')[0] == ''
+    assert look('Grep', pattern='# a', output_mode='content', glob='*.tf', **{'-A': 5})[0] == 'deny'
+    for bad in ('grep -rn password .', 'rg password', 'git grep password', 'cat *.tf', 'cat < p.tfvars'):
+        assert bash(bad, t) == 'deny', bad
+    Path(t, 'sub').mkdir(); Path(t, 'sub', 'x.tf').write_text('token = "abcdefgh123"\n')
+    assert bash('cd sub && cat x.tf', t) == 'deny'
+    assert look('Grep', pattern='password')[0] == look('Grep', pattern='nothing', output_mode='content')[0] == ''
+    out = subprocess.run([sys.executable, str(HERE / 'tf_hooks.py'), 'names', str(Path(t, 'p.tfvars'))], capture_output=True, text=True).stdout
+    assert 'db_password' in out and 'key' in out and 'S3nh4' not in out and 'QUJD' not in out, out
 assert files('Read', 'a/main.tf') == ''
 # secret after editing
 with tempfile.TemporaryDirectory() as t:
