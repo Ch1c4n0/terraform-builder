@@ -9,7 +9,9 @@ ROOT = os.path.join(os.path.expanduser('~'), '.claude', 'projects')
 # shortcut: USD per million tokens (in, out, cache-read, cache-write), approximate; edit when prices change.
 PRICES = {'opus': (15, 75, 1.5, 18.75), 'sonnet': (3, 15, 0.3, 3.75), 'haiku': (1, 5, 0.1, 1.25)}
 PHASE = re.compile(r'\b(?:terraform|tofu)\s+(?:-chdir=\S+\s+)?(init|validate|plan|apply)\b')
-WORKING_SECS = 20
+# A subagent is silent while it waits for a tool or the model (11 min seen); Claude Code marks `finished` in its meta when it ends.
+# shortcut: one killed without that mark shows as working until this limit.
+WORKING_SECS = 30 * 60
 
 def price(model):
     m = (model or '').lower()
@@ -39,8 +41,10 @@ def project_name(dirname, cwd):
 
 
 def tf_signal(b):
-    """A project counts only where the terraform skill was invoked (e.g. terraform-builder)."""
-    return b.get('name') == 'Skill' and 'terraform' in str((b.get('input') or {}).get('skill', '')).lower()
+    """A project counts only where the terraform skill was invoked, or one of its agents was called without it."""
+    i = b.get('input') or {}
+    if b.get('name') in ('Agent', 'Task'): return bool(AGENT_LABEL.search(str(i.get('description', ''))))
+    return b.get('name') == 'Skill' and 'terraform' in str(i.get('skill', '')).lower()
 
 AGENT_REF = re.compile(r'agents[\\/]([\w-]+)\.md')
 AGENT_LABEL = re.compile(r'terraform-builder:([\w-]+)')  # description of the subagent call, when the prompt has no path

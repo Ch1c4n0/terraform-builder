@@ -158,7 +158,7 @@ export const register: Register = (on) => {
     $.clock.every(15000, async () => {
       const isShown = (await $.ui.panes()).some((p) => p.id === PANE && p.isPlaced)
       const isRunning = Object.values((await read($, data))?.agents ?? {}).some((a) => a.running)
-      if (isShown || isRunning || (await read($, minimized))) await refresh($).catch(() => {})
+      if (isShown || isRunning || (await read($, active)) || (await read($, minimized))) await refresh($).catch(() => {})
     })
     // Not awaited, so the session does not wait for it. A panel the person closed stays closed.
     if (!(await read($, minimized))) {
@@ -225,6 +225,7 @@ export const register: Register = (on) => {
     const total = (k: 'tokens' | 'cost') => projects.reduce((s, [, p]) => s + p[k], 0)
     const here = summary?.projects[project]
     const working = agents.filter(([, a]) => a.running)
+    const workers = working.reduce((s, [, a]) => s + a.running, 0)
     const isInUse = working.length > 0 || (await read($, active))
     const top = agents.filter(([, a]) => a.calls && !a.running).sort((a, b) => b[1].cost - a[1].cost).slice(0, 5)
     const colorOf = (name: string) => COLORS[agents.findIndex(([n]) => n === name) % COLORS.length]
@@ -249,7 +250,7 @@ export const register: Register = (on) => {
           <Box flexDirection="column">
             {agents.map(([name, a], k) => (
               <Text color={COLORS[k % COLORS.length]} dimColor={!a.running && !a.calls}>
-                {a.running ? '●' : '○'} {name}{a.running ? ' · working' : ''}  {a.calls}×{a.reads ? ` · ${a.reads} read` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}
+                {a.running ? '●' : '○'} {name}{a.running ? ` · ${a.running} working` : ''}  {a.calls}×{a.reads ? ` · ${a.reads} read` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}
               </Text>
             ))}
           </Box>
@@ -288,8 +289,8 @@ export const register: Register = (on) => {
           )}
           <Text bold color={YELLOW}>▌TERRAFORM CHECKS</Text>
           {phases(here)}
-          <Text bold color={YELLOW}>▌AGENTS · {working.length} working now</Text>
-          {working.map(([name]) => <Text bold color={GREEN}>● {name} · working</Text>)}
+          <Text bold color={YELLOW}>▌AGENTS · {workers} working now · {agents.reduce((s, [, a]) => s + a.calls, 0)} calls</Text>
+          {working.map(([name, a]) => <Text bold color={GREEN}>● {name} · {a.running} working · {a.calls} calls</Text>)}
           {top.map(([name, a]) => (
             <Text color={colorOf(name)}>○ {name}  {a.calls}× · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
           ))}
@@ -336,7 +337,7 @@ export const register: Register = (on) => {
     const cells = Math.round(shown * width)
     const boot = [
       `project ${project || 'unknown'}`,
-      summary ? `${agents.length} agents · ${working.length} working` : 'reading agents…',
+      summary ? `${agents.length} agents · ${workers} working` : 'reading agents…',
       summary ? PHASES.map((ph) => `${ph} ✔${here?.phases[ph].ok ?? 0} ✘${here?.phases[ph].fail ?? 0}`).join('  ') : 'reading checks…',
       summary ? `spend $${total('cost').toFixed(2)} · ${fmt(total('tokens'))} tokens` : 'reading spend…',
     ].slice(0, Math.max(0, Math.ceil((at - LETTERS) / 8)))
@@ -387,9 +388,9 @@ export const register: Register = (on) => {
     }
     const all = summary ? Object.entries(summary.agents).sort((a, b) => a[0].localeCompare(b[0])) : []
     const agents = all
-    const sum = (k: 'calls' | 'tokens' | 'cost') => agents.reduce((s, [, a]) => s + a[k], 0)
+    const sum = (k: 'calls' | 'tokens' | 'cost' | 'running') => agents.reduce((s, [, a]) => s + a[k], 0)
     const isMinimized = await read($, minimized)
-    const working = agents.filter(([, a]) => a.running).length
+    const working = sum('running')
     const isInUse = working > 0 || (await read($, active))
     const spent = summary ? Object.values(summary.projects).reduce((s, p) => s + p.cost, 0) : 0
 
@@ -414,7 +415,7 @@ export const register: Register = (on) => {
               {summary && (
                 <Box flexDirection="column">
                   <Text bold>
-                    {sum('calls')} calls · {fmt(sum('tokens'))} tokens · ${sum('cost').toFixed(2)} in total
+                    {working} working now · {sum('calls')} calls · {fmt(sum('tokens'))} tokens · ${sum('cost').toFixed(2)} in total
                   </Text>
                   {agents.length === 0 && <Text dimColor>no agent called</Text>}
                   <Box flexDirection="row" flexWrap="wrap" gap={2}>
@@ -422,7 +423,7 @@ export const register: Register = (on) => {
                       const color = COLORS[k % COLORS.length]
                       return (
                         <Box key={name} flexDirection="column" flexGrow={1} minWidth={22}>
-                          <Text bold color={color}>{a.running ? '● ' : '○ '}{name}{a.running ? ' · working' : ''}</Text>
+                          <Text bold color={color}>{a.running ? '● ' : '○ '}{name}{a.running ? ` · ${a.running} working` : ''}</Text>
                           <Text color={a.running ? color : undefined} dimColor={!a.running}>{a.calls}×{a.reads ? ` · ${a.reads} read` : ''} · {fmt(a.tokens)} tok · ${a.cost.toFixed(2)}</Text>
                         </Box>
                       )
