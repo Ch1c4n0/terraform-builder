@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Hooks for the terraform-builder plugin. Usage: tf_hooks.py <name>; the event JSON arrives on stdin.
+`tf_hooks.py names <file>` lists the variable names of a .tfvars/.env, without the values.
 
 Fail open: any unexpected error exits with 0 and does not get in the way.
 Only an explicit decision (deny/ask/exit 2/block) interferes.
 """
-import json, os, re, shlex, shutil, subprocess, sys, tempfile, time
+import fnmatch, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 # ---------- utilities ----------
@@ -101,6 +102,7 @@ def segments(cmd, depth=0):
     """Split the command into segments (separated by ; && | etc.) and descend into `bash -c "..."`."""
     cmd = re.sub(r'[\\`]\r?\n', ' ', cmd)  # line continuation: \ in bash, ` in PowerShell
     cmd = cmd.replace('\n', ' ; ')
+    cmd = re.sub(r'(?<!<)<(?![<#(])', ' ', cmd)  # `cat < file` reads the file
     try:
         lex = shlex.shlex(cmd, posix=False, punctuation_chars=True)
         lex.whitespace_split = True
@@ -121,12 +123,14 @@ def segments(cmd, depth=0):
     return segs
 
 def judge_tf(args):
-    pos = [a for a in args if not a.startswith('-')]
+    pos = [a for a in args if not a.startswith('-') and not a.isdigit()]
     flags = [a.split('=')[0] for a in args if a.startswith('-')]
     sub, sub2 = (pos + [None, None])[:2]
     if sub == 'destroy': return 'deny', 'terraform destroy deletes the infrastructure.'
     if sub == 'apply' and '-destroy' in flags: return 'deny', 'apply -destroy deletes the infrastructure.'
     if sub == 'apply' and '-auto-approve' in flags: return 'deny', 'apply -auto-approve applies without showing the plan to anyone.'
+    if sub == 'state' and sub2 == 'pull' or sub == 'show' and '-json' in flags or sub == 'output' and (sub2 or '-json' in flags or '-raw' in flags):
+        return 'deny', 'This command prints secret values into the chat. Use terraform state list or plain terraform output, or ask the person to run it in their own terminal.' + TELL
     if sub == 'force-unlock': return 'deny', 'force-unlock can corrupt the state if another run is active.'
     if sub == 'state' and sub2 in ('rm', 'push'): return 'deny', f'state {sub2} edits the state by hand and can lose the link to real resources.'
     if sub in ('apply', 'import', 'taint', 'untaint') or (sub == 'state' and sub2 == 'mv') or (sub == 'workspace' and sub2 == 'delete'):
@@ -142,6 +146,85 @@ def classify_path(p):
     if HARD.search(p + ('/' if p.endswith('.terraform') else '')): return 'hard'
     if SOFT.search(p) and not SAFE.search(p): return 'soft'
     return None
+
+# ---------- secrets must not reach the chat ----------
+
+READERS = {'cat', 'head', 'tail', 'less', 'more', 'grep', 'rg', 'sed', 'awk', 'jq', 'strings', 'type', 'get-content', 'gc', 'select-string', 'sls', 'findstr'}
+
+TELL = (' Always tell the person, whatever the size of the request, in their language: the file, line and kind of data (never the value); '
+        'what to change (secrets vault, write-only argument or TF_VAR_ environment variable); and whether the secret must be rotated.')
+
+def secret_file(p):
+    """State, .tfvars or .env. Downloaded modules under .terraform/ are ordinary code."""
+    p = p.replace('\\', '/')
+    return bool(HARD.search(p) and 'tfstate' in p or SOFT.search(p) and not SAFE.search(p))
+
+def secret_lines(f, first=1, last=None):
+    """Hits of find_secrets in a .tf file, only in the lines asked for."""
+    if not f.name.endswith(('.tf', '.tf.json')) or not f.is_file(): return []
+    hits = find_secrets(f.read_text(encoding='utf-8', errors='replace'))
+    return [h for h in hits if first <= int(h.split()[1][:-1]) and (last is None or int(h.split()[1][:-1]) <= last)]
+
+def hidden(path):
+    return (f'{Path(path).name} holds secrets and must not enter the chat. Do not read it another way. For the variable names only: '
+            f'python "{Path(__file__).resolve().as_posix()}" names "<file>". Ask the person to check or edit values themselves.' + TELL)
+
+def tree(root):
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = [x for x in dirs if x not in ('.git', 'node_modules')]
+        yield from (Path(folder) / n for n in files)
+
+def judge_read_cmd(seg, cwd):
+    name = seg[0].lower()
+    if not (name in READERS or name == 'git' and len(seg) > 1 and seg[1] in ('diff', 'show', 'blame', 'grep')): return None
+    cwd = Path(cwd or '.')
+    recursive = name == 'rg' or seg[1:2] == ['grep'] or name == 'grep' and any(re.match(r'-[a-zA-Z]*[rR]|--recursive', a) for a in seg[1:])
+    for a in seg[1:]:
+        if secret_file(a): return 'deny', hidden(a)
+        found = list(cwd.glob(a))[:50] if '*' in a and not Path(a).is_absolute() and not a.startswith('-') else [cwd / a]
+        for f in found:
+            if secret_file(f.as_posix()): return 'deny', hidden(f.name)
+            hits = secret_lines(f)
+            if hits: return 'deny', f'{f.name} has a secret in the code ({"; ".join(hits[:5])}). Use the Read tool with offset/limit around those lines.' + TELL
+    if recursive and any(secret_file(f.as_posix()) or secret_lines(f) for f in tree(cwd)):
+        return 'deny', 'A recursive search here would print secrets. Use the Grep tool with output_mode files_with_matches.' + TELL
+    return None
+
+def guard_read(d):
+    i = d.get('tool_input') or {}
+    path = i.get('file_path') or ''
+    if secret_file(path): return pre('deny', hidden(path))
+    first = int(i.get('offset') or 1)
+    hits = secret_lines(Path(d.get('cwd') or '.') / path, first, first + int(i['limit']) - 1 if i.get('limit') else None)
+    if hits: pre('deny', f'Secret in the code ({"; ".join(hits[:5])}). Read with offset/limit around those lines, do not open them.' + TELL)
+
+def guard_grep(d):
+    """A content search must not print secrets."""
+    i = d.get('tool_input') or {}
+    root = Path(d.get('cwd') or '.') / (i.get('path') or '.')
+    if i.get('output_mode') != 'content': return
+    try: rx = re.compile(i.get('pattern') or '', re.I if i.get('-i') else 0)
+    except re.error: rx = re.compile('')  # valid for ripgrep but not for Python: assume it matches
+    context = any(i.get(k) for k in ('-A', '-B', '-C', 'context', 'multiline'))
+    glob = i.get('glob') or ''
+    simple = glob and not set(glob) & set('{!, /')  # any other glob: check every file
+    for f in [root] if root.is_file() else tree(root):
+        if simple and not root.is_file() and not fnmatch.fnmatch(f.name, glob): continue
+        secret = secret_file(f.as_posix())
+        hits = secret_lines(f)
+        if not (secret or hits): continue
+        lines = f.read_text(encoding='utf-8', errors='replace').splitlines()
+        shown = lines if secret or context else [lines[int(h.split()[1][:-1]) - 1] for h in hits]
+        if any(rx.search(line) for line in shown):
+            return pre('deny', f'This search would print secrets of {f.name}. Use output_mode files_with_matches, then Read with offset/limit around them.' + TELL)
+
+def names(path):
+    """Variable names and lines, never values."""
+    if 'tfstate' in path: return print('State file: use terraform state list.')
+    if path.endswith('.json'): return print('.tfvars.json is not supported: ask the person for the variable names.')
+    for n, line in enumerate(Path(path).read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+        m = re.match(r'(?:export\s+)?([A-Za-z_]\w{0,63})\s*=\s*[^=\s]', line)  # column 0 and a value after "=": skips base64 padding
+        if m: print(f'line {n}: {m[1]}')
 
 def git_files(cwd, *a):
     r = run(['git', *a], cwd=cwd, timeout=10)
@@ -168,12 +251,14 @@ def judge_git(args, cwd):
 
 def guard_bash(d):
     cmd = (d.get('tool_input') or {}).get('command', '')
-    worst = None
+    worst, cwd = None, Path(d.get('cwd') or '.')
     for seg in segments(cmd):
-        if not seg or seg[0].lower() in SKIP_FIRST: continue
-        res = None
+        if not seg: continue
+        if seg[0].lower() in ('cd', 'set-location', 'pushd') and len(seg) > 1: cwd = cwd / seg[-1]; continue
+        res = judge_read_cmd(seg, cwd)
+        if res is None and seg[0].lower() in SKIP_FIRST: continue
         i = next((i for i, t in enumerate(seg[:8]) if TOOL.search(t)), None)
-        if i is not None: res = judge_tf(seg[i + 1:])
+        if i is not None and res is None: res = judge_tf(seg[i + 1:])
         if res is None and seg[0] == 'git': res = judge_git(seg[1:], d.get('cwd'))
         if res and (worst is None or res[0] == 'deny'): worst = res
         if worst and worst[0] == 'deny': break
@@ -197,11 +282,10 @@ def command_agents(d, cmd):
 
 def guard_files(d):
     tool, path = d.get('tool_name'), (d.get('tool_input') or {}).get('file_path') or (d.get('tool_input') or {}).get('notebook_path') or ''
+    if tool == 'Grep': return guard_grep(d)
     if not path: return
+    if tool == 'Read': return guard_read(d)
     kind = classify_path(path)
-    if tool == 'Read':
-        if kind: pre('ask', 'This file often contains secrets and would go into the context. Confirm the read.')
-        return
     if kind == 'hard': pre('deny', 'State and .terraform/ must not be edited by hand. Use terraform state/init.')
     elif path.replace('\\', '/').endswith('/.terraform.lock.hcl') or path == '.terraform.lock.hcl':
         pre('deny', 'The lockfile is generated by terraform init. To update it, use terraform init -upgrade.')
@@ -238,7 +322,7 @@ def after_edit(d):
         run([binary, 'fmt', f.name], cwd=f.parent)  # erro de sintaxe aparece no validate
     hits = find_secrets(f.read_text(encoding='utf-8', errors='replace'))
     if hits:
-        msgs.append(f'Secret in the code of {f.name} ({"; ".join(hits[:5])}). Use a sensitive variable, a vault or a data source, and do not repeat the value.')
+        msgs.append(f'Secret in the code of {f.name} ({"; ".join(hits[:5])}). Use a sensitive variable, a vault or a data source, and do not repeat the value.' + TELL)
     if binary and f.suffix == '.tf' and (f.parent / '.terraform').is_dir():
         r = run([binary, 'validate', '-no-color'], cwd=f.parent, timeout=45)
         st = load_state(d)
@@ -309,6 +393,7 @@ def log_agent(d):
 HOOKS = {'new-request': new_request, 'guard-bash': guard_bash, 'guard-files': guard_files, 'after-edit': after_edit, 'stop': stop, 'context': context, 'log-agent': log_agent}
 
 if __name__ == '__main__':
+    if sys.argv[1] == 'names': sys.exit(names(sys.argv[2]))
     try:
         raw = sys.stdin.read()
         HOOKS[sys.argv[1]](json.loads(raw) if raw.strip() else {})

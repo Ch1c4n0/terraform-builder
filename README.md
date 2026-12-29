@@ -502,7 +502,7 @@ The rule is always the same: **`main.tf` is always the provider** (the `terrafor
 
 ## Hooks
 
-The plugin ships hooks in `hooks/hooks.json` that run on their own (Python 3, no packages; no Python means they do nothing). They protect the project while Claude works and do not block anything unrelated: they act only on Terraform commands, `.tf` files and Terraform projects. Any unexpected error in a hook is ignored.
+The plugin ships hooks in `hooks/hooks.json` that run on their own (Python 3, no packages; no Python means they do nothing). They protect the project while Claude works and act on Terraform commands, `.tf` files and Terraform projects. The secret guard is the exception: it blocks `.tfvars` and `.env` in any project. Any unexpected error in a hook is ignored.
 
 | Hook | Event | What it does |
 |---|---|---|
@@ -512,7 +512,7 @@ The plugin ships hooks in `hooks/hooks.json` that run on their own (Python 3, no
 | **Dangerous command** | Before a Bash or PowerShell command | **Blocks** `destroy`, `apply -destroy`, `apply -auto-approve`, `force-unlock`, `state rm` and `state push`. **Asks you** before `apply`, `import`, `taint`, `untaint`, `state mv` and `workspace delete`. Works with `terraform`, `tofu`, `terraform.exe`, `docker run hashicorp/terraform`, `bash -c "..."`, `pwsh -Command "..."` and `Invoke-Expression "..."`. Text that only mentions a command (`echo`, `git commit -m`) passes. |
 | **Mandatory agent** | Before editing a `.tf` and before a Terraform command | **Blocks** until the agent of the code's provider (`aws`, `azure`, `gcp`, `oci`, `docker`, or `researcher` for others) has run as a subagent for the current request; also `database` when a database or cache resource is written. `terraform version` passes. After 3 blocks in the same request it lets the action through, so a session without subagents is not stuck. |
 | **Commit guard** | Before `git add` and `git commit` | **Blocks** state (`*.tfstate*`) and `.terraform/`. **Asks** for `*.tfvars` and `.env`. It also looks at what `git add -A`, `git add .` and `commit -a` would include. `.terraform.lock.hcl` and `*.example` files pass. |
-| **Protected files** | Before editing or reading | **Blocks** editing state, `.terraform/` and `.terraform.lock.hcl` (use `terraform init -upgrade`). **Asks** before reading state, `.tfvars` and `.env`, which would put secrets in the context. |
+| **Protected files** | Before editing or reading | **Blocks** editing state, `.terraform/` and `.terraform.lock.hcl` (use `terraform init -upgrade`). **Blocks** reading or searching state, `.tfvars`, `.env` and lines of `.tf` with a literal secret, through Read, Grep and the common shell readers, plus `state pull`, `output <name>/-json/-raw` and `show -json`. It reduces the risk, it is not a guarantee: scripts, `python -c`, bare `git diff` or `git log -p`, attached or `@` mentioned files and unknown secret formats get through. |
 | **Context** | Session start, resume and after compaction | In a Terraform project, tells Claude the Terraform version, whether Docker exists, which folders have `.tf` and the safety rules. Because it also runs after compaction, the rules are not lost in a long session. |
 | **Block a failed finish** | When Claude stops | If the last `terraform validate` failed, blocks the finish once and asks Claude to fix it or say it was not validated. |
 | **Notify** | When Claude stops | Desktop notification (Windows, macOS with `osascript`, Linux with `notify-send`) in Terraform projects. |
